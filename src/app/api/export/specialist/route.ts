@@ -7,6 +7,7 @@ import {
   getSpecialistUnitCounts,
 } from "@/lib/sheets";
 import { applyGridBorders } from "@/lib/exportSheets";
+import { isCategoryActiveInMonth } from "@/lib/specialistCategory";
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 const GRADES = ["長", "中", "少", "最"] as const;
@@ -39,12 +40,15 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const [categories, schedule, headcount, unitCounts] = await Promise.all([
+    const [allCategories, schedule, headcount, unitCounts] = await Promise.all([
       getSpecialistCategories(branch),
       getSpecialistAttendance(branch, yearMonth),
       getSpecialistParticipation(branch, yearMonth),
       getSpecialistUnitCounts(branch, yearMonth),
     ]);
+    // Same rows the on-screen page shows for this month (spot activities
+    // only in their months, ended ones only before their end month).
+    const categories = allCategories.filter((c) => isCategoryActiveInMonth(c, yearMonth));
     const unitByCategoryId = new Map(categories.map((c) => [c.categoryId, c.unit]));
 
     const [year, month] = yearMonth.split("-").map(Number);

@@ -1317,7 +1317,25 @@ export type SpecialistCategory = {
   defaultLong: number | null; // 年長 default for that 3rd line, when unit !== ""
   defaultChu: number | null; // 年中
   defaultSho: number | null; // 年少
+  // Column H. [] = a regular activity shown every month (every row that
+  // predates this column reads as []). Non-empty = a "spot" activity shown
+  // only in the listed "YYYY-MM" months; the same row/categoryId is reused
+  // across months so its recorded data and unit settings stay together.
+  months: string[];
+  // Column I. "" = active. "YYYY-MM" = ended (soft-deleted) from that
+  // month onward -- earlier months keep showing it with all their data.
+  // Rows are never physically deleted from the UI, so nothing recorded
+  // is ever hidden irrecoverably; clearing this restores it.
+  endedFrom: string;
 };
+
+function parseMonthList(value: unknown): string[] {
+  return (value ?? "")
+    .toString()
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter((s: string) => /^\d{4}-\d{2}$/.test(s));
+}
 
 export type SpecialistCheckedCell = {
   categoryId: string;
@@ -1337,7 +1355,7 @@ export async function getSpecialistCategories(
   const sheets = getSheetsClient();
   const res = await safeValuesGet(sheets,{
     spreadsheetId: SHEET_ID,
-    range: "SpecialistCategories!A2:G",
+    range: "SpecialistCategories!A2:I",
   });
   const rows = res.data.values ?? [];
   return rows
@@ -1349,6 +1367,10 @@ export async function getSpecialistCategories(
       defaultLong: parseNullableNumber(row[4]),
       defaultChu: parseNullableNumber(row[5]),
       defaultSho: parseNullableNumber(row[6]),
+      months: parseMonthList(row[7]),
+      endedFrom: /^\d{4}-\d{2}$/.test((row[8] ?? "").toString().trim())
+        ? (row[8] ?? "").toString().trim()
+        : "",
     }))
     .filter((c) => c.categoryId && c.branch === branch);
 }
@@ -1359,8 +1381,9 @@ export async function addSpecialistCategory(
   const sheets = getSheetsClient();
   await sheets.spreadsheets.values.append({
     spreadsheetId: SHEET_ID,
-    range: "SpecialistCategories!A:G",
-    valueInputOption: "USER_ENTERED",
+    range: "SpecialistCategories!A:I",
+    // RAW so "2026-11" is stored as text, not auto-converted to a date.
+    valueInputOption: "RAW",
     requestBody: {
       values: [
         [
@@ -1371,6 +1394,8 @@ export async function addSpecialistCategory(
           input.defaultLong ?? "",
           input.defaultChu ?? "",
           input.defaultSho ?? "",
+          input.months.join(","),
+          input.endedFrom,
         ],
       ],
     },
@@ -1391,12 +1416,14 @@ export async function updateSpecialistCategory(
     defaultLong?: number | null;
     defaultChu?: number | null;
     defaultSho?: number | null;
+    months?: string[];
+    endedFrom?: string;
   }
 ): Promise<void> {
   const sheets = getSheetsClient();
   const existing = await safeValuesGet(sheets,{
     spreadsheetId: SHEET_ID,
-    range: "SpecialistCategories!A2:G",
+    range: "SpecialistCategories!A2:I",
   });
   const rows = existing.data.values ?? [];
   const rowOffset = rows.findIndex((row) => (row[0] ?? "") === categoryId);
@@ -1412,6 +1439,12 @@ export async function updateSpecialistCategory(
     patch.defaultChu !== undefined ? patch.defaultChu : parseNullableNumber(row[5]);
   const defaultSho =
     patch.defaultSho !== undefined ? patch.defaultSho : parseNullableNumber(row[6]);
+  // H/I: write back the existing value when not part of this patch, so a
+  // rename never silently turns a spot/ended activity back into a regular one.
+  const months =
+    patch.months !== undefined ? patch.months.join(",") : (row[7] ?? "").toString();
+  const endedFrom =
+    patch.endedFrom !== undefined ? patch.endedFrom : (row[8] ?? "").toString();
 
   await sheets.spreadsheets.values.update({
     spreadsheetId: SHEET_ID,
@@ -1421,6 +1454,15 @@ export async function updateSpecialistCategory(
       values: [[name, unit, defaultLong ?? "", defaultChu ?? "", defaultSho ?? ""]],
     },
   });
+  if (patch.months !== undefined || patch.endedFrom !== undefined) {
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: SHEET_ID,
+      range: `SpecialistCategories!H${rowNum}:I${rowNum}`,
+      // RAW so "2026-11" stays text rather than becoming a date serial.
+      valueInputOption: "RAW",
+      requestBody: { values: [[months, endedFrom]] },
+    });
+  }
 }
 
 export async function deleteSpecialistCategory(categoryId: string): Promise<void> {

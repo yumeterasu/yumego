@@ -35,6 +35,25 @@ function validateUnitDefaults(body: {
   return null;
 }
 
+const YEAR_MONTH = /^\d{4}-\d{2}$/;
+
+// undefined = not part of this request; otherwise must be an array of
+// "YYYY-MM" strings ([] = every month). Returns "invalid" on bad input.
+function parseMonths(value: unknown): string[] | undefined | "invalid" {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || !value.every((m) => typeof m === "string" && YEAR_MONTH.test(m))) {
+    return "invalid";
+  }
+  return Array.from(new Set(value as string[])).sort();
+}
+
+// undefined = not part of this request; "" = active; "YYYY-MM" = ended from.
+function parseEndedFrom(value: unknown): string | undefined | "invalid" {
+  if (value === undefined) return undefined;
+  if (value === "" || (typeof value === "string" && YEAR_MONTH.test(value))) return value;
+  return "invalid";
+}
+
 // GET /api/specialist/categories?branch=プロンポン
 export async function GET(req: NextRequest) {
   const branch = req.nextUrl.searchParams.get("branch");
@@ -60,6 +79,10 @@ export async function POST(req: NextRequest) {
   if (!branch || !name) {
     return NextResponse.json({ error: "Missing branch or name" }, { status: 400 });
   }
+  const months = parseMonths(body?.months);
+  if (months === "invalid") {
+    return NextResponse.json({ error: "months must be an array of YYYY-MM" }, { status: 400 });
+  }
   const validationError = validateUnitDefaults({ unit, defaultLong, defaultChu, defaultSho });
   if (validationError) {
     return NextResponse.json({ error: validationError }, { status: 400 });
@@ -75,6 +98,8 @@ export async function POST(req: NextRequest) {
       defaultLong: defaultLong ?? null,
       defaultChu: defaultChu ?? null,
       defaultSho: defaultSho ?? null,
+      months: months ?? [],
+      endedFrom: "",
     });
     return NextResponse.json({ categoryId });
   } catch (err) {
@@ -100,9 +125,16 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: validationError }, { status: 400 });
     }
   }
+  const months = parseMonths(body?.months);
+  const endedFrom = parseEndedFrom(body?.endedFrom);
+  if (months === "invalid" || endedFrom === "invalid") {
+    return NextResponse.json({ error: "Invalid months/endedFrom" }, { status: 400 });
+  }
 
   try {
     await updateSpecialistCategory(categoryId, {
+      months,
+      endedFrom,
       name: typeof name === "string" ? name : undefined,
       unit: typeof unit === "string" ? unit : undefined,
       defaultLong: defaultLong !== undefined ? defaultLong : undefined,

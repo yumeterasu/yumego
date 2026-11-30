@@ -12,6 +12,8 @@ import {
 import { apiFetch, SessionExpiredError } from "@/lib/apiFetch";
 import { SkeletonBlock } from "@/components/Skeleton";
 import type { AttendanceStatus, SpecialistCategory } from "@/lib/sheets";
+import { isCategoryActiveInMonth } from "@/lib/specialistCategory";
+import Select from "@/components/Select";
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 const GRADES: GradeShort[] = ["長", "中", "少"];
@@ -105,6 +107,20 @@ export default function SpecialistCoachPage() {
     sho: "",
   });
   const [addingCategory, setAddingCategory] = useState(false);
+  // false = 毎月 (regular, shown every month); true = この月のみ (spot,
+  // shown only in the month it's added from).
+  const [newCategoryOnlyThisMonth, setNewCategoryOnlyThisMonth] = useState(false);
+  // Existing spot activity picked to add into the currently viewed month.
+  const [spotToAddId, setSpotToAddId] = useState("");
+  const [addingSpot, setAddingSpot] = useState(false);
+
+  // ✕ never deletes a row any more -- it ends (regular) or removes-from-
+  // this-month (spot), behind a modal that requires typing the item's name.
+  const [removeTarget, setRemoveTarget] = useState<SpecialistCategory | null>(null);
+  const [removeConfirmText, setRemoveConfirmText] = useState("");
+  const [removing, setRemoving] = useState(false);
+  const [showEnded, setShowEnded] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
 
   // Inline per-category unit edit (mirrors nameDrafts/savingNameId, but for
   // unit+defaults together) -- undefined means "not currently being edited
@@ -800,18 +816,37 @@ export default function SpecialistCoachPage() {
       const res = await fetch("/api/specialist/categories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ branch, name, unit, defaultLong, defaultChu, defaultSho }),
+        body: JSON.stringify({
+          branch,
+          name,
+          unit,
+          defaultLong,
+          defaultChu,
+          defaultSho,
+          months: newCategoryOnlyThisMonth ? [yearMonth] : [],
+        }),
       });
       if (!res.ok) throw new Error("failed");
       const { categoryId } = await res.json();
       setCategories((prev) => [
         ...prev,
-        { categoryId, branch, name, unit, defaultLong, defaultChu, defaultSho },
+        {
+          categoryId,
+          branch,
+          name,
+          unit,
+          defaultLong,
+          defaultChu,
+          defaultSho,
+          months: newCategoryOnlyThisMonth ? [yearMonth] : [],
+          endedFrom: "",
+        },
       ]);
       setNameDrafts((prev) => ({ ...prev, [categoryId]: name }));
       setNewCategoryName("");
       setNewCategoryUnit("");
       setNewCategoryDefaults({ long: "", chu: "", sho: "" });
+      setNewCategoryOnlyThisMonth(false);
     } catch {
       setError("項目の追加に失敗しました / Failed to add item");
     } finally {
@@ -819,28 +854,124 @@ export default function SpecialistCoachPage() {
     }
   }
 
-  async function deleteCategory(categoryId: string, name: string) {
-    // Categories are shared branch-wide (this is one row spanning all 3
-    // grades, same as the reference sheet) — make that blast radius
-    // explicit here, since deleting from a 年長 tablet also removes it
-    // from 年中/年少 of the same branch, not just this screen.
+  // PATCHes months/endedFrom only (name/unit untouched server-side) and
+  // mirrors the change locally once confirmed saved.
+  async function patchCategoryVisibility(
+    categoryId: string,
+    patch: { months?: string[]; endedFrom?: string }
+  ) {
+    const res = await fetch("/api/specialist/categories", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ categoryId, ...patch }),
+    });
+    if (!res.ok) throw new Error("failed");
+    setCategories((prev) =>
+      prev.map((c) => (c.categoryId === categoryId ? { ...c, ...patch } : c))
+    );
+  }
+
+  // Whether anything is recorded for this category in the month on screen
+  // (checks, headcounts or unit quantities) -- all three are loaded per
+  // month, so their keys only ever cover the viewed month.
+  function categoryHasDataThisMonth(categoryId: string): boolean {
+    const prefix = `${categoryId}|`;
+    for (const [k, dates] of Object.entries(checkedDates)) {
+      if (k.startsWith(prefix) && dates.size > 0) return true;
+    }
+    for (const [k, v] of Object.entries(draftCounts)) {
+      if (k.startsWith(prefix) && v !== "") return true;
+    }
+    for (const [k, v] of Object.entries(draftUnitCounts)) {
+      if (k.startsWith(prefix) && v !== "") return true;
+    }
+    return false;
+  }
+
+  // Removing a spot activity from a month with nothing recorded in it is
+  // harmless (no data to hide), so skip the modal; everything else --
+  // every regular activity, and a spot month that has data -- goes
+  // through the type-the-name confirmation.
+  function requestRemove(c: SpecialistCategory) {
+    if (c.months.length > 0 && !categoryHasDataThisMonth(c.categoryId)) {
+      void confirmRemove(c);
+      return;
+    }
+    setRemoveConfirmText("");
+    setRemoveTarget(c);
+  }
+
+  async function confirmRemove(c: SpecialistCategory) {
+    setRemoving(true);
+    setError(null);
+    try {
+      if (c.months.length > 1) {
+        // Spot: just drop this month -- re-adding it later brings back
+        // everything recorded here, since the data is keyed by categoryId.
+        await patchCategoryVisibility(c.categoryId, {
+          months: c.months.filter((m) => m !== yearMonth),
+        });
+      } else {
+        // Regular, or a spot's last month: end it from this month on.
+        // Never a physical delete, and never an empty months list (that
+        // would silently turn a spot into an every-month activity).
+        await patchCategoryVisibility(c.categoryId, { endedFrom: yearMonth });
+      }
+      setRemoveTarget(null);
+    } catch {
+      setError("保存に失敗しました / Failed to save");
+    } finally {
+      setRemoving(false);
+    }
+  }
+
+  async function restoreCategory(c: SpecialistCategory) {
+    setRestoringId(c.categoryId);
+    setError(null);
+    try {
+      await patchCategoryVisibility(c.categoryId, { endedFrom: "" });
+    } catch {
+      setError("復元に失敗しました / Failed to restore");
+    } finally {
+      setRestoringId(null);
+    }
+  }
+
+  async function addSpotToThisMonth() {
+    const c = categories.find((x) => x.categoryId === spotToAddId);
+    if (!c) return;
+    setAddingSpot(true);
+    setError(null);
+    try {
+      await patchCategoryVisibility(c.categoryId, {
+        months: Array.from(new Set([...c.months, yearMonth])).sort(),
+      });
+      setSpotToAddId("");
+    } catch {
+      setError("項目の追加に失敗しました / Failed to add item");
+    } finally {
+      setAddingSpot(false);
+    }
+  }
+
+  // 毎月 ⇄ この月のみ, for fixing a mis-set type after creation.
+  async function setCategoryType(c: SpecialistCategory, onlyThisMonth: boolean) {
+    if (onlyThisMonth === c.months.length > 0) return;
     if (
+      onlyThisMonth &&
       !window.confirm(
-        `「${name}」を削除しますか？\n\n${branch}の年長・年中・年少・最すべてから消えます（他の学年の画面からも見えなくなります）。過去の記録はシート上に残りますが、非表示になります。\n\nDelete "${name}"? This removes it from all of ${branch}'s 長/中/少/最 (other grades will no longer see it either). Past records stay in the sheet but will be hidden.`
+        `「${c.name}」を${year}年${month}月のみの表示に変更します。他の月では非表示になりますが、記録は消えません（「毎月」に戻すと再表示されます）。\n\nShow "${c.name}" only in ${year}/${month}? Other months will hide it, but no records are deleted (switch back to "Every month" to show them again).`
       )
     ) {
       return;
     }
     setError(null);
     try {
-      const res = await fetch(
-        `/api/specialist/categories?categoryId=${encodeURIComponent(categoryId)}`,
-        { method: "DELETE" }
-      );
-      if (!res.ok) throw new Error("failed");
-      setCategories((prev) => prev.filter((c) => c.categoryId !== categoryId));
+      await patchCategoryVisibility(c.categoryId, {
+        months: onlyThisMonth ? [yearMonth] : [],
+      });
     } catch {
-      setError("削除に失敗しました / Failed to delete");
+      setError("保存に失敗しました / Failed to save");
     }
   }
 
@@ -848,6 +979,14 @@ export default function SpecialistCoachPage() {
 
   const numDays = daysInMonth(year, month);
   const dayNumbers = Array.from({ length: numDays }, (_, i) => i + 1);
+
+  const visibleCategories = categories.filter((c) => isCategoryActiveInMonth(c, yearMonth));
+  // Spot activities used in other months that can be added to this one.
+  const spotCandidates = categories.filter(
+    (c) => c.months.length > 0 && !c.endedFrom && !c.months.includes(yearMonth)
+  );
+  const endedCategories = categories.filter((c) => c.endedFrom);
+  const removeTargetIsSpotMonth = !!removeTarget && removeTarget.months.length > 1;
 
   return (
     <main className="min-h-screen p-4 sm:p-6 flex flex-col gap-4">
@@ -993,7 +1132,7 @@ export default function SpecialistCoachPage() {
               </tr>
             </thead>
             <tbody>
-              {categories.length === 0 ? (
+              {visibleCategories.length === 0 ? (
                 <tr>
                   <td
                     colSpan={dayNumbers.length + 5}
@@ -1004,7 +1143,7 @@ export default function SpecialistCoachPage() {
                   </td>
                 </tr>
               ) : (
-                categories.map((c, ci) => {
+                visibleCategories.map((c, ci) => {
                   const zebra = ci % 2 === 1;
 
                   // Precompute each grade's monthly participant total up
@@ -1074,13 +1213,22 @@ export default function SpecialistCoachPage() {
                                     className="w-20 bg-transparent outline-none focus:bg-blue-50 rounded px-1"
                                   />
                                   <button
-                                    onClick={() => deleteCategory(c.categoryId, c.name)}
-                                    aria-label={`${c.name}を削除`}
+                                    onClick={() => requestRemove(c)}
+                                    aria-label={
+                                      c.months.length > 0
+                                        ? `${c.name}をこの月から外す`
+                                        : `${c.name}を終了`
+                                    }
                                     className="text-gray-300 hover:text-red-500 text-xs px-1 print:hidden"
                                   >
                                     ✕
                                   </button>
                                 </div>
+                                {c.months.length > 0 && (
+                                  <span className="inline-block mt-0.5 ml-1 rounded-full bg-amber-100 text-amber-800 px-1.5 py-px text-[9px] font-semibold">
+                                    この月のみ / Spot
+                                  </span>
+                                )}
 
                                 {unitEditDrafts[c.categoryId] ? (
                                   <div className="flex flex-col gap-1 mt-1 bg-emerald-50/60 border border-emerald-100 rounded-lg px-2 py-1.5 print:hidden">
@@ -1118,6 +1266,25 @@ export default function SpecialistCoachPage() {
                                         ))}
                                       </div>
                                     )}
+                                    <div className="flex items-center gap-1 text-[10px] text-gray-600">
+                                      表示
+                                      {([false, true] as const).map((only) => {
+                                        const active = (c.months.length > 0) === only;
+                                        return (
+                                          <button
+                                            key={String(only)}
+                                            onClick={() => setCategoryType(c, only)}
+                                            className={`rounded-full px-1.5 py-px border ${
+                                              active
+                                                ? "bg-green-600 border-green-600 text-white"
+                                                : "bg-white border-gray-300 text-gray-500"
+                                            }`}
+                                          >
+                                            {only ? "この月のみ" : "毎月"}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
                                     <div className="flex items-center gap-2">
                                       <button
                                         onClick={() => saveUnitEdit(c.categoryId)}
@@ -1352,6 +1519,26 @@ export default function SpecialistCoachPage() {
             disabled={addingCategory}
             className="rounded-full border border-gray-300 px-4 py-2 text-sm w-64"
           />
+          <div className="flex rounded-full border border-gray-300 overflow-hidden text-xs font-semibold">
+            {([false, true] as const).map((only) => (
+              <button
+                key={String(only)}
+                type="button"
+                onClick={() => setNewCategoryOnlyThisMonth(only)}
+                disabled={addingCategory}
+                className={`px-3 py-1.5 leading-tight ${
+                  newCategoryOnlyThisMonth === only
+                    ? "bg-green-600 text-white"
+                    : "bg-white text-gray-500"
+                }`}
+              >
+                {only ? `${month}月のみ` : "毎月"}
+                <span className="block text-[9px] font-normal opacity-80">
+                  {only ? "This month only" : "Every month"}
+                </span>
+              </button>
+            ))}
+          </div>
           <button
             onClick={addCategory}
             disabled={
@@ -1390,7 +1577,136 @@ export default function SpecialistCoachPage() {
             ))}
           </div>
         )}
+
+        {spotCandidates.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap justify-center">
+            <p className="text-xs text-gray-600">
+              以前の「この月のみ」項目を{month}月に追加
+              <span className="block text-[10px] text-gray-400">
+                Add a past one-month item to this month
+              </span>
+            </p>
+            <div className="w-44">
+              <Select
+                value={spotToAddId}
+                onChange={setSpotToAddId}
+                options={spotCandidates.map((c) => ({ value: c.categoryId, label: c.name }))}
+                placeholder="項目を選択 / Select"
+                disabled={addingSpot}
+                aria-label="追加する項目 / Item to add"
+                className="w-full flex items-center justify-between gap-1 rounded-full border border-gray-300 px-4 py-2 text-sm bg-white"
+              />
+            </div>
+            <button
+              onClick={addSpotToThisMonth}
+              disabled={addingSpot || !spotToAddId}
+              className="rounded-full bg-green-600 text-white px-4 py-2 text-sm font-semibold disabled:opacity-40"
+            >
+              ＋ 追加 / Add
+            </button>
+          </div>
+        )}
+
+        {endedCategories.length > 0 && (
+          <div className="flex flex-col items-center gap-2 mt-2">
+            <button
+              onClick={() => setShowEnded((v) => !v)}
+              className="text-xs text-gray-500 underline"
+            >
+              {showEnded ? "▲" : "▼"} 終了した項目（{endedCategories.length}）/ Ended items
+            </button>
+            {showEnded && (
+              <div className="flex flex-col gap-2 w-full max-w-md">
+                {endedCategories.map((c) => {
+                  const [ey, em] = c.endedFrom.split("-").map(Number);
+                  return (
+                    <div
+                      key={c.categoryId}
+                      className="flex items-center justify-between gap-3 border border-gray-300 rounded-xl px-4 py-2"
+                    >
+                      <div className="text-sm">
+                        {c.name}
+                        <span className="block text-[10px] text-gray-400">
+                          {ey}年{em}月から非表示（記録は保存されています）/ Hidden from{" "}
+                          {ey}/{em} (records kept)
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => restoreCategory(c)}
+                        disabled={restoringId === c.categoryId}
+                        className="rounded-full bg-green-600 text-white px-4 py-1.5 text-xs font-semibold disabled:opacity-40 shrink-0"
+                      >
+                        復元 / Restore
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
+
+      {removeTarget && (
+        <div
+          className="fixed inset-0 bg-black/40 flex items-center justify-center p-6 z-50 print:hidden"
+          onClick={() => !removing && setRemoveTarget(null)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 w-full max-w-sm flex flex-col gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="font-bold text-lg text-center">
+              {removeTargetIsSpotMonth ? `${month}月から外す` : `${year}年${month}月から終了`}
+              <span className="block text-sm font-normal text-gray-500">
+                {removeTargetIsSpotMonth ? "Remove from this month" : "End this item"}
+              </span>
+            </h2>
+            <p className="text-sm text-gray-700">
+              「{removeTarget.name}」を
+              {removeTargetIsSpotMonth
+                ? `${year}年${month}月の表から外します。`
+                : `${year}年${month}月以降の表から外します（${branch}の全学年）。`}
+              記録は削除されず、いつでも元に戻せます。
+              <span className="block text-xs text-gray-500 mt-1">
+                {removeTargetIsSpotMonth
+                  ? `"${removeTarget.name}" will be removed from ${year}/${month}. `
+                  : `"${removeTarget.name}" will be hidden from ${year}/${month} onward for all ${branch} grades; earlier months still show it. `}
+                No records are deleted, and it can be restored anytime.
+              </span>
+            </p>
+            <label className="flex flex-col gap-1 text-sm">
+              確認のため項目名「{removeTarget.name}」を入力してください
+              <span className="text-xs font-normal text-gray-500">
+                Type the item name to confirm
+              </span>
+              <input
+                type="text"
+                value={removeConfirmText}
+                onChange={(e) => setRemoveConfirmText(e.target.value)}
+                autoFocus
+                className="border border-gray-300 rounded-lg px-3 py-2"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => setRemoveTarget(null)}
+                disabled={removing}
+                className="rounded-full bg-gray-100 text-gray-600 py-2.5 font-semibold disabled:opacity-40"
+              >
+                キャンセル / Cancel
+              </button>
+              <button
+                onClick={() => confirmRemove(removeTarget)}
+                disabled={removing || removeConfirmText.trim() !== removeTarget.name.trim()}
+                className="rounded-full bg-red-600 text-white py-2.5 font-semibold disabled:opacity-40"
+              >
+                {removeTargetIsSpotMonth ? "外す / Remove" : "終了 / End"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
