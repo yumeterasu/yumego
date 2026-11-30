@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSelectedClass } from "@/hooks/useSelectedClass";
 import { useExtraClasses } from "@/hooks/useExtraClasses";
 import { classNameToEnglish } from "@/lib/classes";
@@ -76,12 +76,18 @@ function countSchoolDays(
   return count;
 }
 
-export default function SummaryPage() {
+function SummaryPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { selectedClass, loaded } = useSelectedClass();
   const { enNames: extraClassEnNames } = useExtraClasses();
 
-  const [fiscalYearStart, setFiscalYearStart] = useState(defaultFiscalYearStart);
+  const fiscalYearParamRaw = searchParams.get("fiscalYear");
+  const fiscalYearParam = Number(fiscalYearParamRaw);
+  const hasValidFiscalYearParam = fiscalYearParamRaw !== null && Number.isInteger(fiscalYearParam);
+  const [fiscalYearStart, setFiscalYearStart] = useState(() =>
+    hasValidFiscalYearParam ? fiscalYearParam : defaultFiscalYearStart()
+  );
   const [students, setStudents] = useState<Student[]>([]);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [remarks, setRemarks] = useState<Record<string, string>>({});
@@ -450,5 +456,13 @@ export default function SummaryPage() {
         </div>
       )}
     </main>
+  );
+}
+
+export default function SummaryPage() {
+  return (
+    <Suspense fallback={null}>
+      <SummaryPageInner />
+    </Suspense>
   );
 }

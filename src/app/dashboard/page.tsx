@@ -1166,7 +1166,7 @@ export default function DashboardPage() {
                 </span>
               </Link>
               <Link
-                href="/dashboard/summary"
+                href={`/dashboard/summary?fiscalYear=${yearMonthToFiscalYearStart(yearMonth)}`}
                 className="rounded-full bg-gray-100 text-gray-600 px-5 py-2.5 font-semibold text-sm"
               >
                 📈 年間まとめ

@@ -17,8 +17,18 @@ function OutingsSummaryPageInner() {
   const branch = (searchParams.get("branch") ?? "") as Branch | "";
 
   const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1); // 1-based
+  const yearParamRaw = searchParams.get("year");
+  const monthParamRaw = searchParams.get("month");
+  const yearParam = Number(yearParamRaw);
+  const monthParam = Number(monthParamRaw);
+  const hasValidMonthParam =
+    yearParamRaw !== null &&
+    monthParamRaw !== null &&
+    Number.isInteger(yearParam) &&
+    monthParam >= 1 &&
+    monthParam <= 12;
+  const [year, setYear] = useState(hasValidMonthParam ? yearParam : now.getFullYear());
+  const [month, setMonth] = useState(hasValidMonthParam ? monthParam : now.getMonth() + 1); // 1-based
 
   const [entries, setEntries] = useState<OutingLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,7 +120,7 @@ function OutingsSummaryPageInner() {
         </div>
         <div className="flex items-center gap-2 ml-auto">
           <Link
-            href={`/dashboard/outings?branch=${encodeURIComponent(branch)}`}
+            href={`/dashboard/outings?branch=${encodeURIComponent(branch)}&year=${year}&month=${month}`}
             className="rounded-full bg-gray-100 text-gray-600 px-4 py-2.5 text-sm font-semibold"
           >
             ← 入退出記録に戻る
