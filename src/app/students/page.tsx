@@ -130,6 +130,8 @@ export default function StudentsPage() {
   const [addMode, setAddMode] = useState<AddMode>("single");
   const [nameKanji, setNameKanji] = useState("");
   const [nameEnglish, setNameEnglish] = useState("");
+  // 生年月日 -- optional, "" = not on file (same as the bulk-add/edit paths).
+  const [birthDate, setBirthDate] = useState("");
   // 入園日 -- defaults to today (the common case: registering a student who
   // starts right away) but editable/clearable. "" means no restriction --
   // see Student.startDate for what setting it actually does.
@@ -346,6 +348,7 @@ export default function StudentsPage() {
           nameKanji: nameKanji.trim(),
           nameEnglish: nameEnglish.trim(),
           className: selectedClass,
+          birthDate,
           startDate,
         }),
       });
@@ -353,6 +356,7 @@ export default function StudentsPage() {
 
       setNameKanji("");
       setNameEnglish("");
+      setBirthDate("");
       setStartDate(todayDateString());
       await loadStudents(selectedClass);
     } catch {
@@ -1034,6 +1038,16 @@ export default function StudentsPage() {
                 onChange={(e) => setNameEnglish(e.target.value)}
                 className="border rounded px-3 py-2"
                 placeholder="TARO YAMADA"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              生年月日（任意）
+              <span className="text-xs font-normal text-gray-500">Birth date (optional)</span>
+              <input
+                type="date"
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+                className="border rounded px-3 py-2"
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
