@@ -58,7 +58,7 @@ export default function AdminMenuPage() {
           <Link
             key={item.href}
             href={item.href}
-            className="rounded-xl border border-gray-300 px-6 py-4 text-lg font-semibold hover:bg-gray-100 active:scale-95 transition text-center"
+            className="rounded-3xl border-2 border-gray-200 bg-white shadow-sm px-6 py-4 text-lg font-semibold hover:bg-brand-50 hover:border-brand-300 active:scale-95 transition text-center"
           >
             <span className="block">
               {item.icon} {item.ja}

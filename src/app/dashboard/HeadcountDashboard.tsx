@@ -171,7 +171,7 @@ export default function HeadcountDashboard({
     <main className="min-h-screen p-4 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold">{className}</h1>
+          <h1 className="text-xl font-bold page-title">{className}</h1>
           <p className="text-xs text-gray-400">{classNameToEnglish(className, extraClassEnNames)}</p>
           <p className="text-sm text-gray-500">
             出席人数記録
@@ -199,7 +199,7 @@ export default function HeadcountDashboard({
           {error === "__SESSION_EXPIRED__" && (
             <button
               onClick={() => window.location.reload()}
-              className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+              className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
             >
               🔄 ページを再読み込み
               <span className="block text-xs font-normal opacity-80">Reload page</span>

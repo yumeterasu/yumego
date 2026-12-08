@@ -371,7 +371,7 @@ export default function MasterCalendarPage() {
     <main className="min-h-screen p-4 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold">祝日カレンダー（マスター）</h1>
+          <h1 className="text-xl font-bold page-title">祝日カレンダー（マスター）</h1>
           <p className="text-xs text-gray-400">Master Holiday Calendar</p>
           <p className="text-sm text-gray-500">
             学校全体の休日を設定します。各クラスのカレンダーはここから初期値を引き継ぎます
@@ -478,7 +478,7 @@ export default function MasterCalendarPage() {
           </p>
           <button
             onClick={error === "__SESSION_EXPIRED__" ? () => window.location.reload() : () => load()}
-            className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
           >
             {error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"}
             <span className="block text-xs font-normal opacity-80">
@@ -546,7 +546,7 @@ export default function MasterCalendarPage() {
               <button
                 onClick={saveLabel}
                 disabled={saving}
-                className="rounded-full bg-green-600 text-white py-2.5 font-semibold disabled:opacity-40"
+                className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-2.5 font-semibold disabled:opacity-40"
               >
                 OK
               </button>
@@ -624,7 +624,7 @@ export default function MasterCalendarPage() {
                 </p>
                 <button
                   onClick={() => setShowDeleteAllModal(false)}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold"
                 >
                   閉じる / Close
                 </button>
@@ -730,7 +730,7 @@ export default function MasterCalendarPage() {
                 </p>
                 <button
                   onClick={() => setShowImportModal(false)}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold"
                 >
                   閉じる / Close
                 </button>
@@ -824,7 +824,7 @@ export default function MasterCalendarPage() {
                       !importDiff ||
                       (importDiff.toAdd.length === 0 && importDiff.toRemove.length === 0)
                     }
-                    className="rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
+                    className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold disabled:opacity-40"
                   >
                     {importApplying ? "インポート中... / Importing..." : "インポートする / Import"}
                   </button>

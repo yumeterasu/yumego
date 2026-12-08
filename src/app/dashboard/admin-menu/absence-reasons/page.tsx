@@ -115,7 +115,7 @@ export default function AbsenceReasonsSettingsPage() {
     <main className="min-h-screen p-4 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold">欠席理由設定</h1>
+          <h1 className="text-xl font-bold page-title">欠席理由設定</h1>
           <p className="text-xs text-gray-400">Absence Reason Settings</p>
           <p className="text-sm text-gray-500">
             出席確認・出席簿で選べる欠席理由の一覧です。学校全体で共有されます
@@ -153,7 +153,7 @@ export default function AbsenceReasonsSettingsPage() {
           </p>
           <button
             onClick={error === "__SESSION_EXPIRED__" ? () => window.location.reload() : () => load()}
-            className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
           >
             {error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"}
             <span className="block text-xs font-normal opacity-80">
@@ -314,7 +314,7 @@ export default function AbsenceReasonsSettingsPage() {
               <button
                 onClick={saveEditing}
                 disabled={saving || !editing.label.trim()}
-                className="rounded-full bg-green-600 text-white py-2.5 font-semibold disabled:opacity-40"
+                className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-2.5 font-semibold disabled:opacity-40"
               >
                 OK
               </button>

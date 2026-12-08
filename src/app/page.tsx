@@ -15,6 +15,7 @@ import {
 } from "@/lib/classColors";
 import type { OutingLog } from "@/lib/sheets";
 import { aqiLevel } from "@/lib/pm25";
+import { KinderTitle, WaveDivider } from "@/components/KinderDecor";
 
 // A departure not yet marked back after this long gets flagged on this
 // page -- staff land here first, so a forgotten check-in surfaces here
@@ -154,7 +155,7 @@ export default function Home() {
     return (
       <button
         onClick={() => handleSelect(name)}
-        className={`relative rounded-xl border px-6 py-4 text-lg font-semibold active:scale-95 transition ${colorStyle}`}
+        className={`relative rounded-3xl border-2 px-6 py-4 text-lg font-semibold shadow-sm hover:-translate-y-0.5 hover:shadow-md active:scale-95 transition ${colorStyle}`}
       >
         <span className="block">{name}</span>
         <span className="block text-xs font-normal opacity-70">
@@ -174,16 +175,18 @@ export default function Home() {
   }
 
   return (
-    <main className="relative min-h-screen flex flex-col items-center justify-center gap-3 p-4">
+    <main className="relative min-h-screen flex flex-col items-center justify-center gap-3 p-4 pt-16 md:pt-4 pb-16">
       {/* 管理 — branch-agnostic utility, tucked in its own corner instead of
           competing with the branch-specific buttons below. */}
       <Link
         href="/dashboard/admin-menu"
-        className="absolute top-4 right-4 rounded-full bg-gray-100 text-gray-600 px-4 py-2 text-sm font-semibold text-center"
+        className="absolute top-4 right-4 rounded-full bg-white border-2 border-gray-200 text-gray-600 shadow-sm px-4 py-2 text-sm font-semibold text-center"
       >
         ⚙ 管理
         <span className="block text-[9px] font-normal opacity-70">Management</span>
       </Link>
+
+      <KinderTitle />
 
       {/* AQI (PM2.5) -- a single ground-station reading from Air4Thai (PCD)
           nearest to プロンポン/トンロー (both only ~1-2km from it), color-coded
@@ -192,7 +195,7 @@ export default function Home() {
           core functionality. */}
       {airQuality && (
         <div
-          className={`w-full max-w-md rounded-2xl border px-5 py-3 text-center ${aqiLevel(airQuality.colorId).bgClass} ${aqiLevel(airQuality.colorId).borderClass}`}
+          className={`w-full max-w-md rounded-3xl border-2 px-5 py-3 text-center ${aqiLevel(airQuality.colorId).bgClass} ${aqiLevel(airQuality.colorId).borderClass}`}
         >
           <div className="flex items-center justify-center gap-2">
             <span className={`w-3.5 h-3.5 rounded-full ${aqiLevel(airQuality.colorId).dotClass}`} />
@@ -217,7 +220,7 @@ export default function Home() {
       <div className="relative flex items-center gap-4 mb-5">
         <button
           onClick={() => setSelectedDate((d) => addDays(d, -1))}
-          className="rounded-full bg-gray-100 text-gray-600 w-8 h-8 flex items-center justify-center"
+          className="rounded-full bg-white border-2 border-gray-200 text-gray-600 w-8 h-8 flex items-center justify-center"
           aria-label="前の日 / Previous day"
         >
           ◀
@@ -226,7 +229,7 @@ export default function Home() {
         <button
           onClick={() => setSelectedDate((d) => addDays(d, 1))}
           disabled={selectedDate >= today}
-          className="rounded-full bg-gray-100 text-gray-600 w-8 h-8 flex items-center justify-center disabled:opacity-30"
+          className="rounded-full bg-white border-2 border-gray-200 text-gray-600 w-8 h-8 flex items-center justify-center disabled:opacity-30"
           aria-label="次の日 / Next day"
         >
           ▶
@@ -234,7 +237,7 @@ export default function Home() {
         <button
           onClick={() => setSelectedDate(today)}
           tabIndex={selectedDate === today ? -1 : 0}
-          className={`absolute left-1/2 -translate-x-1/2 top-full mt-1 text-xs text-blue-600 underline whitespace-nowrap ${
+          className={`absolute left-1/2 -translate-x-1/2 top-full mt-1 text-xs text-brand-700 underline whitespace-nowrap ${
             selectedDate === today ? "invisible" : ""
           }`}
         >
@@ -251,7 +254,7 @@ export default function Home() {
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/dashboard/pickup?branch=プロンポン"
-            className="rounded-full bg-blue-50 border border-blue-300 text-blue-700 px-4 py-2 text-sm font-semibold text-center"
+            className="rounded-full bg-blue-50 border-2 border-blue-300 text-blue-700 shadow-sm px-4 py-2 text-sm font-semibold text-center"
           >
             🚗 送迎管理　プロンポン
             <span className="block text-[9px] font-normal opacity-70">
@@ -260,7 +263,7 @@ export default function Home() {
           </Link>
           <Link
             href="/dashboard/outings?branch=プロンポン"
-            className="rounded-full bg-purple-50 border border-purple-300 text-purple-700 px-4 py-2 text-sm font-semibold text-center"
+            className="rounded-full bg-purple-50 border-2 border-purple-300 text-purple-700 shadow-sm px-4 py-2 text-sm font-semibold text-center"
           >
             🚪 入退出記録　プロンポン
             <span className="block text-[9px] font-normal opacity-70">
@@ -272,7 +275,7 @@ export default function Home() {
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/dashboard/pickup?branch=トンロー"
-            className="rounded-full bg-blue-50 border border-blue-300 text-blue-700 px-4 py-2 text-sm font-semibold text-center"
+            className="rounded-full bg-blue-50 border-2 border-blue-300 text-blue-700 shadow-sm px-4 py-2 text-sm font-semibold text-center"
           >
             🚗 送迎管理　トンロー
             <span className="block text-[9px] font-normal opacity-70">
@@ -281,7 +284,7 @@ export default function Home() {
           </Link>
           <Link
             href="/dashboard/outings?branch=トンロー"
-            className="rounded-full bg-purple-50 border border-purple-300 text-purple-700 px-4 py-2 text-sm font-semibold text-center"
+            className="rounded-full bg-purple-50 border-2 border-purple-300 text-purple-700 shadow-sm px-4 py-2 text-sm font-semibold text-center"
           >
             🚪 入退出記録　トンロー
             <span className="block text-[9px] font-normal opacity-70">
@@ -292,7 +295,7 @@ export default function Home() {
       </div>
 
       {overdueOutings.length > 0 && (
-        <div className="w-full max-w-2xl bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 flex flex-col gap-1">
+        <div className="w-full max-w-2xl bg-amber-50 border-2 border-amber-300 rounded-2xl px-4 py-3 flex flex-col gap-1">
           <p className="text-sm text-amber-800 font-semibold">
             ⚠ 3時間以上戻っていない外出が {overdueOutings.length}件あります
             <span className="block text-xs font-normal">
@@ -320,7 +323,7 @@ export default function Home() {
           <ClassButton key={name} name={name} />
         ))}
         {(promponExtra.length > 0 || thonglorExtra.length > 0) && (
-          <div className="col-span-full border-t border-gray-200 my-1" />
+          <WaveDivider className="col-span-full my-1" />
         )}
         {[...promponExtra, ...thonglorExtra].map((name) => (
           <ClassButton key={name} name={name} />
@@ -335,7 +338,7 @@ export default function Home() {
           ))}
           {promponExtra.length > 0 && (
             <>
-              <div className="border-t border-gray-200 my-1" />
+              <WaveDivider className="my-1" />
               {promponExtra.map((name) => (
                 <ClassButton key={name} name={name} />
               ))}
@@ -348,7 +351,7 @@ export default function Home() {
           ))}
           {thonglorExtra.length > 0 && (
             <>
-              <div className="border-t border-gray-200 my-1" />
+              <WaveDivider className="my-1" />
               {thonglorExtra.map((name) => (
                 <ClassButton key={name} name={name} />
               ))}

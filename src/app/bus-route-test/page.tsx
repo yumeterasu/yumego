@@ -346,7 +346,7 @@ export default function BusRouteTestPage() {
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-4xl mx-auto flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold">🚌 送迎バス ルート最適化テスト</h1>
+        <h1 className="text-xl font-bold page-title">🚌 送迎バス ルート最適化テスト</h1>
         <p className="text-xs text-gray-400">
           Bus route optimization prototype — mock data only, nothing here is saved to the real
           student roster
@@ -462,7 +462,7 @@ export default function BusRouteTestPage() {
           <button
             onClick={handleAddChild}
             disabled={addingChild || !newChildName.trim() || !newChildAddress.trim()}
-            className="rounded-full bg-green-600 text-white px-4 py-2 text-sm font-semibold disabled:opacity-40 shrink-0"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-4 py-2 text-sm font-semibold disabled:opacity-40 shrink-0"
           >
             {addingChild ? "検索中... / Looking up..." : "＋ 追加 / Add"}
           </button>

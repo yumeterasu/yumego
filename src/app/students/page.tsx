@@ -921,7 +921,7 @@ export default function StudentsPage() {
       <main className="min-h-screen p-6 max-w-5xl mx-auto flex flex-col gap-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="text-xl font-bold">{selectedClass}｜生徒管理</h1>
+            <h1 className="text-xl font-bold page-title">{selectedClass}｜生徒管理</h1>
             <p className="text-xs text-gray-500">
               {classNameToEnglish(selectedClass, extraClassEnNames)} · Student Management
             </p>
@@ -966,7 +966,7 @@ export default function StudentsPage() {
     <main className="min-h-screen p-6 max-w-5xl mx-auto flex flex-col gap-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold">{selectedClass}｜生徒管理</h1>
+          <h1 className="text-xl font-bold page-title">{selectedClass}｜生徒管理</h1>
           <p className="text-xs text-gray-500">
             {classNameToEnglish(selectedClass, extraClassEnNames)} · Student Management
           </p>
@@ -998,7 +998,7 @@ export default function StudentsPage() {
             onClick={() => setAddMode("single")}
             className={`flex-1 rounded-full py-1.5 text-sm font-semibold ${
               addMode === "single"
-                ? "bg-green-600 text-white"
+                ? "bg-brand-600 text-white"
                 : "bg-gray-100 text-gray-500"
             }`}
           >
@@ -1009,7 +1009,7 @@ export default function StudentsPage() {
             onClick={() => setAddMode("bulk")}
             className={`flex-1 rounded-full py-1.5 text-sm font-semibold ${
               addMode === "bulk"
-                ? "bg-green-600 text-white"
+                ? "bg-brand-600 text-white"
                 : "bg-gray-100 text-gray-500"
             }`}
           >
@@ -1065,7 +1065,7 @@ export default function StudentsPage() {
             <button
               type="submit"
               disabled={saving || !nameKanji.trim()}
-              className="rounded-full bg-green-600 text-white py-2 disabled:opacity-40"
+              className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-2 disabled:opacity-40"
             >
               {saving ? "追加中... / Adding..." : "生徒を追加 / Add student"}
             </button>
@@ -1186,7 +1186,7 @@ export default function StudentsPage() {
               type="button"
               onClick={handleAddBulk}
               disabled={saving || !canSubmitBulk}
-              className="rounded-full bg-green-600 text-white py-2 disabled:opacity-40"
+              className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-2 disabled:opacity-40"
             >
               {saving
                 ? "追加中... / Adding..."
@@ -1204,7 +1204,7 @@ export default function StudentsPage() {
             {error === "__SESSION_EXPIRED__" && (
               <button
                 onClick={() => window.location.reload()}
-                className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+                className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
               >
                 🔄 ページを再読み込み
                 <span className="block text-xs font-normal opacity-80">Reload page</span>
@@ -1238,7 +1238,7 @@ export default function StudentsPage() {
                     type="button"
                     onClick={saveReorder}
                     disabled={reorderSaving}
-                    className="shrink-0 rounded-full bg-green-600 text-white px-3 py-1 text-xs font-semibold disabled:opacity-40"
+                    className="shrink-0 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-3 py-1 text-xs font-semibold disabled:opacity-40"
                   >
                     {reorderSaving ? "保存中... / Saving..." : "✅ 保存 / Save"}
                   </button>
@@ -1663,7 +1663,7 @@ export default function StudentsPage() {
                 </p>
                 <button
                   onClick={() => setShowResetModal2(false)}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold"
                 >
                   閉じる / Close
                 </button>
@@ -1838,7 +1838,7 @@ export default function StudentsPage() {
                 </p>
                 <button
                   onClick={() => setShowPurgeModal2(false)}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold"
                 >
                   閉じる / Close
                 </button>
@@ -2004,7 +2004,7 @@ export default function StudentsPage() {
                 </p>
                 <button
                   onClick={() => setShowCoachResetModal2(false)}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold"
                 >
                   閉じる / Close
                 </button>
@@ -2138,7 +2138,7 @@ export default function StudentsPage() {
                     <button
                       onClick={confirmSaveAddress}
                       disabled={addressSaving || !pendingResult}
-                      className="rounded-full bg-green-600 text-white py-2.5 font-semibold disabled:opacity-40"
+                      className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-2.5 font-semibold disabled:opacity-40"
                     >
                       {addressSaving ? "保存中... / Saving..." : "💾 保存 / Save"}
                     </button>
@@ -2334,7 +2334,7 @@ export default function StudentsPage() {
               <button
                 onClick={saveEditName}
                 disabled={editNameSaving || !editNameModal.nameKanji.trim()}
-                className="rounded-full bg-green-600 text-white py-2.5 font-semibold disabled:opacity-40"
+                className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-2.5 font-semibold disabled:opacity-40"
               >
                 {editNameSaving ? "保存中... / Saving..." : "保存 / Save"}
               </button>
@@ -2391,7 +2391,7 @@ export default function StudentsPage() {
               <button
                 onClick={saveMoveClass}
                 disabled={moveClassSaving || !moveClassModal.targetClass}
-                className="rounded-full bg-green-600 text-white py-2.5 font-semibold disabled:opacity-40"
+                className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-2.5 font-semibold disabled:opacity-40"
               >
                 {moveClassSaving ? "移動中... / Moving..." : "移動する / Move"}
               </button>

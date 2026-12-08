@@ -1,28 +1,90 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------
+   Kindergarten theme (幼稚園テーマ) — そらいろ (sky blue)
+   One bright main colour (--brand-*) on a soft pastel page ground, the
+   way Japanese 幼稚園/保育園 sites are usually coloured, with a
+   sky-gradient backdrop.
+   The theme deliberately stops at the page backdrop: tables, data boxes
+   and inputs keep Tailwind's original grays on white (see below), and
+   meaningful colours (attendance, AQI, class tiles) are untouched.
+   Print shows a plain white page.
+   --------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --page-bg: #f0f8fd;
+  --ink: #2c3e50;
+  --brand-50: #ebf6fd;
+  --brand-100: #d2ebfa;
+  --brand-200: #a8d7f3;
+  --brand-300: #78bfe9;
+  --brand-400: #52ade2;
+  --brand-500: #3a9fdb;
+  --brand-600: #1e8bcb;
+  --brand-700: #156ea4;
+  --accent-a: #8ccf7e;
+  --accent-b: #ffb347;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-maru), var(--font-rounded), "Hiragino Maru Gothic ProN",
+    "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-accent-a: var(--accent-a);
+  --color-accent-b: var(--accent-b);
+  --color-ink: var(--ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* backdrop lives on <html> so it also fills the scrollbar gutter */
+html {
+  background-color: var(--page-bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: #171717;
+  font-family: var(--font-sans);
+}
+
+/* あおぞら — sky fading down to white (screen only; print stays white) */
+@media screen {
+  :root {
+    background-image: linear-gradient(180deg, #bfe3f8 0%, #e4f3fc 45%, #ffffff 100%);
+    background-attachment: fixed;
+  }
+}
+
+/* The theme is only the page backdrop: tables, boxes holding data and
+   form fields stay on plain white so records read exactly as before.
+   Only elements that don't already pick their own bg-* colour. */
+@media screen {
+  main table,
+  main :is(div, ul, ol, section, form)[class*="border"][class*="rounded"]:not([class*="bg-"]),
+  main div.overflow-x-auto:not([class*="bg-"]),
+  main input:not([class*="bg-"]):not([type="checkbox"]):not([type="radio"]),
+  main textarea:not([class*="bg-"]),
+  main select:not([class*="bg-"]) {
+    background-color: #ffffff;
+  }
+}
+
+/* Page heading with a soft highlighter stroke underneath */
+.page-title {
+  background-image: linear-gradient(
+    transparent 62%,
+    color-mix(in srgb, var(--brand-300) 45%, transparent) 62%,
+    color-mix(in srgb, var(--brand-300) 45%, transparent) 92%,
+    transparent 92%
+  );
+  padding: 0 0.15em;
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* Several pages center their content and conditionally show/hide a block
@@ -46,6 +108,15 @@ html {
    which would otherwise clip the (very wide) table to the on-screen
    scroll width when printed — reset it so the full table renders. */
 @media print {
+  /* print: plain white page, no pattern */
+  :root {
+    --page-bg: #ffffff;
+    --ink: #171717;
+  }
+  .page-title {
+    background-image: none;
+  }
+
   @page {
     size: A4 landscape;
     margin: 8mm;
@@ -117,4 +188,53 @@ html {
     width: 8px !important;
     height: 8px !important;
   }
+}
+
+/* Drifting clouds + birds (src/components/SkyBackdrop.tsx) */
+.sky-cloud {
+  position: absolute;
+  left: 0;
+  height: auto;
+  animation-name: sky-drift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes sky-drift {
+  from { transform: translateX(-220px); }
+  to { transform: translateX(calc(100vw + 40px)); }
+}
+.sky-bird {
+  position: absolute;
+  left: 0;
+  transform: translateX(-60px);
+  animation-name: sky-fly;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+/* crosses the screen in the first 60% of the cycle, then rests offscreen */
+@keyframes sky-fly {
+  0% { transform: translate(-60px, 0); }
+  15% { transform: translate(15vw, -14px); }
+  30% { transform: translate(30vw, 6px); }
+  45% { transform: translate(45vw, -10px); }
+  60% { transform: translate(calc(100vw + 60px), 4px); }
+  100% { transform: translate(calc(100vw + 60px), 4px); }
+}
+.sky-bird-wings {
+  transform-origin: 50% 60%;
+  animation: sky-flap 0.5s ease-in-out infinite alternate;
+}
+@keyframes sky-flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(-0.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-cloud,
+  .sky-bird,
+  .sky-bird-wings {
+    animation: none;
+  }
+  .sky-cloud:nth-child(odd) { left: 8%; }
+  .sky-cloud:nth-child(even) { left: 70%; }
+  .sky-bird { display: none; }
 }

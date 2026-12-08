@@ -1144,7 +1144,7 @@ export default function DashboardPage() {
     <main className="min-h-screen p-4 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold">{selectedClass}</h1>
+          <h1 className="text-xl font-bold page-title">{selectedClass}</h1>
           <p className="text-xs text-gray-400">
             {classNameToEnglish(selectedClass, extraClassEnNames)}
           </p>
@@ -1197,7 +1197,7 @@ export default function DashboardPage() {
                   setAttendanceDate(today);
                   setShowAttendance(true);
                 }}
-                className="rounded-full bg-green-600 text-white px-5 py-2.5 font-semibold text-sm"
+                className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-5 py-2.5 font-semibold text-sm"
               >
                 ✅ 出席確認
                 <span className="block text-[10px] font-normal opacity-70">
@@ -1315,7 +1315,7 @@ export default function DashboardPage() {
           </p>
           <button
             onClick={error === "__SESSION_EXPIRED__" ? () => window.location.reload() : () => load()}
-            className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
           >
             {error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"}
             <span className="block text-xs font-normal opacity-80">
@@ -1817,7 +1817,7 @@ export default function DashboardPage() {
                         <button
                           onClick={() => setAttendanceShowConfirmModal(true)}
                           disabled={attendanceSubmitting}
-                          className="rounded-full bg-green-600 text-white px-6 py-3 font-semibold disabled:opacity-40"
+                          className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-6 py-3 font-semibold disabled:opacity-40"
                         >
                           確定する
                           <span className="block text-[10px] font-normal opacity-70">Confirm</span>
@@ -1850,7 +1850,7 @@ export default function DashboardPage() {
                         {attendanceError === "__SESSION_EXPIRED__" && (
                           <button
                             onClick={() => window.location.reload()}
-                            className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+                            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
                           >
                             🔄 ページを再読み込み
                             <span className="block text-xs font-normal opacity-80">Reload page</span>
@@ -1956,7 +1956,7 @@ export default function DashboardPage() {
                               <button
                                 onClick={applyAttendanceOtherReason}
                                 disabled={!attendanceOtherText.trim()}
-                                className="rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
+                                className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold disabled:opacity-40"
                               >
                                 適用する / Apply
                               </button>
@@ -2087,7 +2087,7 @@ export default function DashboardPage() {
                             <button
                               onClick={handleAttendanceSubmit}
                               disabled={attendanceSubmitting}
-                              className="flex-1 rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
+                              className="flex-1 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold disabled:opacity-40"
                             >
                               {attendanceSubmitting ? "送信中... / Sending..." : "送信する / Submit"}
                             </button>
@@ -2239,7 +2239,7 @@ export default function DashboardPage() {
                 <button
                   onClick={() => applyEdit(otherStatus, otherText.trim())}
                   disabled={!otherText.trim()}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold disabled:opacity-40"
                 >
                   適用する / Apply
                 </button>
@@ -2338,7 +2338,7 @@ export default function DashboardPage() {
                 <button
                   onClick={confirmBulk}
                   disabled={bulkApplying}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold disabled:opacity-40"
                 >
                   {bulkApplying ? "登録中... / Registering..." : "登録する / Register"}
                 </button>
@@ -2499,7 +2499,7 @@ export default function DashboardPage() {
                     selectBulkChoice(bulkOtherStatus, bulkOtherText.trim(), bulkOtherText.trim())
                   }
                   disabled={!bulkOtherText.trim()}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold disabled:opacity-40"
                 >
                   次へ / Next
                 </button>
@@ -2538,7 +2538,7 @@ export default function DashboardPage() {
                 </p>
                 <button
                   onClick={() => setShowClearDayModal(false)}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold"
                 >
                   閉じる / Close
                 </button>

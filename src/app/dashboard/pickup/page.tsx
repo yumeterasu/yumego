@@ -921,7 +921,7 @@ function PickupPageInner() {
     <main className="min-h-screen p-4 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold">{branch} 送迎管理</h1>
+          <h1 className="text-xl font-bold page-title">{branch} 送迎管理</h1>
           <p className="text-xs text-gray-400">
             {branchToEnglish(branch)} · Pickup/Drop-off Management
           </p>
@@ -940,7 +940,7 @@ function PickupPageInner() {
                   <button
                     type="button"
                     onClick={() => openCheckin("arrival")}
-                    className="rounded-full bg-green-600 text-white px-5 py-2.5 font-semibold text-sm"
+                    className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-5 py-2.5 font-semibold text-sm"
                   >
                     ✅ 登園確認
                     <span className="block text-[10px] font-normal opacity-70">Arrival check-in</span>
@@ -1085,7 +1085,7 @@ function PickupPageInner() {
           </p>
           <button
             onClick={error === "__SESSION_EXPIRED__" ? () => window.location.reload() : () => load()}
-            className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
           >
             {error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"}
             <span className="block text-xs font-normal opacity-80">
@@ -1991,7 +1991,7 @@ function PickupPageInner() {
                 </p>
                 <button
                   onClick={() => setShowClearDayModal(false)}
-                  className="rounded-full bg-green-600 text-white py-3 font-semibold"
+                  className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold"
                 >
                   閉じる / Close
                 </button>

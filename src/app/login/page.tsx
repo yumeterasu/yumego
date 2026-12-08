@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bi } from "@/components/Bilingual";
+import { KinderTitle } from "@/components/KinderDecor";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,22 +38,23 @@ export default function LoginPage() {
     <main className="min-h-screen flex items-center justify-center p-6">
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-4 w-full max-w-xs"
+        className="flex flex-col gap-4 w-full max-w-sm bg-white rounded-[2rem] border-2 border-gray-200 shadow-md px-7 pt-6 pb-8"
       >
-        <h1 className="text-xl font-bold text-center">Yumego</h1>
+        <h1 className="sr-only">Yumego</h1>
+        <KinderTitle small />
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="パスワード / Password"
-          className="border rounded px-3 py-3 text-center text-lg"
+          className="border-2 border-gray-200 rounded-full px-4 py-3 text-center text-lg bg-gray-50 focus:outline-none focus:border-brand-400 focus:bg-white"
           autoFocus
           required
         />
         <button
           type="submit"
           disabled={submitting || !password}
-          className="rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
+          className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-3 font-semibold disabled:opacity-40"
         >
           {submitting ? (
             <Bi ja="確認中..." en="Checking..." />

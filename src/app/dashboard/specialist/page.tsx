@@ -992,7 +992,7 @@ export default function SpecialistCoachPage() {
     <main className="min-h-screen p-4 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold">{branch} 専門コーチ</h1>
+          <h1 className="text-xl font-bold page-title">{branch} 専門コーチ</h1>
           <p className="text-xs text-gray-400">{branch} Specialist Coach</p>
           <p className="text-sm text-gray-500 print:hidden">
             編集できるのは{branch}の全学年です。チェックした日だけ人数を入力できます
@@ -1074,7 +1074,7 @@ export default function SpecialistCoachPage() {
           </p>
           <button
             onClick={error === "__SESSION_EXPIRED__" ? () => window.location.reload() : () => load()}
-            className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
           >
             {error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"}
             <span className="block text-xs font-normal opacity-80">
@@ -1276,7 +1276,7 @@ export default function SpecialistCoachPage() {
                                             onClick={() => setCategoryType(c, only)}
                                             className={`rounded-full px-1.5 py-px border ${
                                               active
-                                                ? "bg-green-600 border-green-600 text-white"
+                                                ? "bg-brand-600 border-brand-600 text-white"
                                                 : "bg-white border-gray-300 text-gray-500"
                                             }`}
                                           >
@@ -1528,7 +1528,7 @@ export default function SpecialistCoachPage() {
                 disabled={addingCategory}
                 className={`px-3 py-1.5 leading-tight ${
                   newCategoryOnlyThisMonth === only
-                    ? "bg-green-600 text-white"
+                    ? "bg-brand-600 text-white"
                     : "bg-white text-gray-500"
                 }`}
               >
@@ -1549,7 +1549,7 @@ export default function SpecialistCoachPage() {
                   newCategoryDefaults.chu === "" ||
                   newCategoryDefaults.sho === ""))
             }
-            className="rounded-full bg-green-600 text-white px-4 py-2 text-sm font-semibold disabled:opacity-40"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-4 py-2 text-sm font-semibold disabled:opacity-40"
           >
             ＋ 追加 / Add
           </button>
@@ -1600,7 +1600,7 @@ export default function SpecialistCoachPage() {
             <button
               onClick={addSpotToThisMonth}
               disabled={addingSpot || !spotToAddId}
-              className="rounded-full bg-green-600 text-white px-4 py-2 text-sm font-semibold disabled:opacity-40"
+              className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-4 py-2 text-sm font-semibold disabled:opacity-40"
             >
               ＋ 追加 / Add
             </button>
@@ -1634,7 +1634,7 @@ export default function SpecialistCoachPage() {
                       <button
                         onClick={() => restoreCategory(c)}
                         disabled={restoringId === c.categoryId}
-                        className="rounded-full bg-green-600 text-white px-4 py-1.5 text-xs font-semibold disabled:opacity-40 shrink-0"
+                        className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-4 py-1.5 text-xs font-semibold disabled:opacity-40 shrink-0"
                       >
                         復元 / Restore
                       </button>

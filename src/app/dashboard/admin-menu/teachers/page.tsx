@@ -101,7 +101,7 @@ export default function TeachersSettingsPage() {
     <main className="min-h-screen p-4 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold">先生登録</h1>
+          <h1 className="text-xl font-bold page-title">先生登録</h1>
           <p className="text-xs text-gray-400">Teacher Registration</p>
           <p className="text-sm text-gray-500">
             先生の名前を登録します。お出かけ記録などでリストから選べるようになります
@@ -139,7 +139,7 @@ export default function TeachersSettingsPage() {
           </p>
           <button
             onClick={error === "__SESSION_EXPIRED__" ? () => window.location.reload() : () => load()}
-            className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
           >
             {error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"}
             <span className="block text-xs font-normal opacity-80">
@@ -249,7 +249,7 @@ export default function TeachersSettingsPage() {
               <button
                 onClick={saveEditing}
                 disabled={saving || !editing.name.trim()}
-                className="rounded-full bg-green-600 text-white py-2.5 font-semibold disabled:opacity-40"
+                className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm py-2.5 font-semibold disabled:opacity-40"
               >
                 OK
               </button>

@@ -34,7 +34,7 @@ export const CLASS_COLOR_CARD_STYLES: Record<ClassColorKey, string> = {
   rose: "border-rose-400 bg-rose-50 hover:bg-rose-100 text-rose-800",
 };
 
-export const CLASS_COLOR_DEFAULT_CARD_STYLE = "border-gray-300 hover:bg-gray-100";
+export const CLASS_COLOR_DEFAULT_CARD_STYLE = "border-gray-300 bg-white hover:bg-gray-100";
 
 /** Small solid swatch (for the color-picker grid itself). */
 export const CLASS_COLOR_SWATCH_STYLES: Record<ClassColorKey, string> = {

@@ -396,7 +396,7 @@ function OutingsPageInner() {
     <main className="min-h-screen p-4 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold">{branch} 入退出記録</h1>
+          <h1 className="text-xl font-bold page-title">{branch} 入退出記録</h1>
           <p className="text-xs text-gray-400">
             {branchToEnglish(branch)} · Entry/Exit Log
           </p>
@@ -447,7 +447,7 @@ function OutingsPageInner() {
 
       <button
         onClick={openAddForm}
-        className="self-center rounded-full bg-green-600 text-white px-5 py-2.5 text-sm font-semibold"
+        className="self-center rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-5 py-2.5 text-sm font-semibold"
       >
         ＋ 退室を記録
         <span className="block text-[10px] font-normal opacity-70">Record departure</span>
@@ -462,7 +462,7 @@ function OutingsPageInner() {
           </p>
           <button
             onClick={error === "__SESSION_EXPIRED__" ? () => window.location.reload() : () => load()}
-            className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 text-base font-semibold"
           >
             {error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"}
             <span className="block text-xs font-normal opacity-80">
@@ -583,7 +583,7 @@ function OutingsPageInner() {
           <button
             onClick={addDestination}
             disabled={addingDestination || !newDestinationName.trim()}
-            className="rounded-full bg-green-600 text-white px-4 py-2 text-sm font-semibold disabled:opacity-40 shrink-0"
+            className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-4 py-2 text-sm font-semibold disabled:opacity-40 shrink-0"
           >
             ＋ 追加 / Add
           </button>
@@ -761,7 +761,7 @@ function OutingsPageInner() {
               <button
                 onClick={submitForm}
                 disabled={saving}
-                className="rounded-full bg-green-600 text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
+                className="rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
               >
                 {saving ? "保存中... / Saving..." : "保存する / Save"}
               </button>
