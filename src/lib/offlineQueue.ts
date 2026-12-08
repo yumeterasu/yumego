@@ -1,6 +1,7 @@
 "use client";
 
 import type { AttendanceStatus } from "@/lib/sheets";
+import { apiFetch } from "@/lib/apiFetch";
 
 // Local queue for attendance submissions that failed because the device
 // was offline. Entries live in localStorage so they survive a page reload
@@ -58,7 +59,9 @@ export async function flushQueue(): Promise<{ sent: number; remaining: number }>
 
   for (const entry of queue) {
     try {
-      const res = await fetch("/api/attendance", {
+      // apiFetch throws on an expired login -> caught below, so the entry
+      // stays queued until the teacher logs in again (never dropped).
+      const res = await apiFetch("/api/attendance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(entry.payload),
@@ -68,7 +71,8 @@ export async function flushQueue(): Promise<{ sent: number; remaining: number }>
         sent++;
       }
     } catch {
-      // still offline — leave it queued and stop trying the rest for now
+      // still offline, or the login expired — leave it queued and stop
+      // trying the rest for now
       break;
     }
   }

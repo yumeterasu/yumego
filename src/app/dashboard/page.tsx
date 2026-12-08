@@ -271,6 +271,9 @@ export default function DashboardPage() {
   // error...). Shown inside the confirm popup -- nothing was recorded, so
   // the teacher must be told plainly and be able to send again.
   const [attendanceSubmitFailed, setAttendanceSubmitFailed] = useState<string | null>(null);
+  // Set when the login expired mid-submit: what the teacher entered was
+  // kept on the device (offline queue) and is sent after logging in again.
+  const [attendanceSessionExpired, setAttendanceSessionExpired] = useState(false);
   const [attendancePendingCount, setAttendancePendingCount] = useState(0);
   const [attendanceSyncing, setAttendanceSyncing] = useState(false);
   const [attendanceReasonPickerFor, setAttendanceReasonPickerFor] = useState<{
@@ -662,6 +665,7 @@ export default function DashboardPage() {
     setAttendanceSubmitting(true);
     setAttendanceError(null);
     setAttendanceSubmitFailed(null);
+    setAttendanceSessionExpired(false);
 
     const attendanceRecords = visibleAttendanceStudents.map((s) => {
       const absence = attendanceAbsences.get(s.studentId);
@@ -690,12 +694,22 @@ export default function DashboardPage() {
     try {
       let res: Response;
       try {
-        res = await fetch("/api/attendance", {
+        res = await apiFetch("/api/attendance", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-      } catch {
+      } catch (err) {
+        if (err instanceof SessionExpiredError) {
+          // Login expired: the request was turned away before anything was
+          // saved. Keep the teacher's input on this device -- the queue is
+          // sent automatically when the dashboard loads after logging in
+          // again -- and say so plainly in the popup.
+          enqueue(payload);
+          refreshAttendancePendingCount();
+          setAttendanceSessionExpired(true);
+          return;
+        }
         throw new Error("offline"); // never reached the server -> handled below
       }
       if (!res.ok) {
@@ -1872,6 +1886,7 @@ export default function DashboardPage() {
                         <button
                           onClick={() => {
                             setAttendanceSubmitFailed(null);
+                            setAttendanceSessionExpired(false);
                             setAttendanceShowConfirmModal(true);
                           }}
                           disabled={attendanceSubmitting}
@@ -2130,7 +2145,17 @@ export default function DashboardPage() {
                             </div>
                           )}
 
-                          {attendanceSubmitFailed ? (
+                          {attendanceSessionExpired ? (
+                            <div
+                              role="alert"
+                              className="rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900 font-semibold text-center"
+                            >
+                              🔒 ログインの有効期限が切れました。入力した内容はこの端末に保存しました（まだ記録されていません）。「ログインし直す」を押してログインすると、自動で送信されます。
+                              <span className="block mt-1 font-normal">
+                                Your login has expired. What you entered is saved on this device (not recorded yet). Press &quot;Log in again&quot; — it will be sent automatically after you log in.
+                              </span>
+                            </div>
+                          ) : attendanceSubmitFailed ? (
                             <div
                               role="alert"
                               className="rounded-xl border-2 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-800 font-semibold text-center"
@@ -2147,6 +2172,7 @@ export default function DashboardPage() {
                             <button
                               onClick={() => {
                                 setAttendanceSubmitFailed(null);
+                                setAttendanceSessionExpired(false);
                                 setAttendanceShowConfirmModal(false);
                               }}
                               disabled={attendanceSubmitting}
@@ -2154,6 +2180,16 @@ export default function DashboardPage() {
                             >
                               キャンセル / Cancel
                             </button>
+                            {attendanceSessionExpired ? (
+                              <button
+                                onClick={() => {
+                                  window.location.href = "/login?next=" + encodeURIComponent("/dashboard");
+                                }}
+                                className="flex-1 rounded-full bg-blue-600 hover:bg-blue-700 text-white py-3 font-semibold"
+                              >
+                                ログインし直す / Log in again
+                              </button>
+                            ) : (
                             <button
                               onClick={handleAttendanceSubmit}
                               disabled={attendanceSubmitting}
@@ -2165,6 +2201,7 @@ export default function DashboardPage() {
                                   ? "もう一度送信 / Try again"
                                   : "送信する / Submit"}
                             </button>
+                            )}
                           </div>
                         </div>
                       </div>

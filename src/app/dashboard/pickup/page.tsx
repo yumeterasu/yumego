@@ -208,6 +208,13 @@ function PickupPageInner() {
   const [checkinAbsent, setCheckinAbsent] = useState<Set<string>>(new Set());
   const [checkinSubmitting, setCheckinSubmitting] = useState(false);
   const [showCheckinConfirm, setShowCheckinConfirm] = useState(false);
+  // Why the last 登園確認/降園確認 send failed, shown INSIDE the confirm
+  // popup. It used to go to the page-level error, which sits behind the
+  // popup's dark backdrop, next to a 再読み込み (reload) button that would
+  // have thrown away the teacher's marks.
+  const [checkinSubmitError, setCheckinSubmitError] = useState<
+    null | { kind: "failed"; message: string } | { kind: "expired" }
+  >(null);
   // ⚡ 特例で追加 -- a same-day, bus->self-only shortcut for the checkin
   // screens themselves (see applyCheckinException below), collapsed by
   // default since it's an edge-case action, not part of the main flow.
@@ -806,18 +813,18 @@ function PickupPageInner() {
   async function submitCheckin() {
     const roster = checkinRosterFor(checkinField, checkinDate);
     setCheckinSubmitting(true);
-    setError(null);
+    setCheckinSubmitError(null);
     try {
       const entries = roster.map((s) => ({
         studentId: s.studentId,
         present: !checkinAbsent.has(s.studentId),
       }));
-      const res = await fetch("/api/pickup", {
+      const res = await apiFetch("/api/pickup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ date: checkinDate, field: checkinField, entries }),
       });
-      if (!res.ok) throw new Error("failed");
+      if (!res.ok) throw new Error(`error ${res.status}`);
       setDrafts((prev) => {
         const next = { ...prev };
         for (const { studentId, present } of entries) {
@@ -838,12 +845,17 @@ function PickupPageInner() {
       }
       setShowCheckinConfirm(false);
       setShowCheckin(false);
-    } catch {
-      setError(
-        checkinField === "arrival"
-          ? "登園確認の保存に失敗しました / Failed to save arrival check-in"
-          : "降園確認の保存に失敗しました / Failed to save departure check-out"
-      );
+    } catch (err) {
+      if (err instanceof SessionExpiredError) {
+        setCheckinSubmitError({ kind: "expired" });
+      } else {
+        const what = checkinField === "arrival" ? "登園確認" : "降園確認";
+        const whatEn = checkinField === "arrival" ? "Arrival check-in" : "Departure check-out";
+        setCheckinSubmitError({
+          kind: "failed",
+          message: `${what}を保存できませんでした。まだ記録されていません。少し待ってから「もう一度送信」を押してください / ${whatEn} was not saved. Nothing has been recorded yet — wait a moment and press "Try again".`,
+        });
+      }
     } finally {
       setCheckinSubmitting(false);
     }
@@ -1763,7 +1775,10 @@ function PickupPageInner() {
                 <span className="block text-[10px] font-normal opacity-70">Cancel</span>
               </button>
               <button
-                onClick={() => setShowCheckinConfirm(true)}
+                onClick={() => {
+                  setCheckinSubmitError(null);
+                  setShowCheckinConfirm(true);
+                }}
                 disabled={checkinSubmitting}
                 className={`rounded-full text-white px-6 py-3 font-semibold disabled:opacity-40 ${
                   checkinField === "arrival" ? "bg-green-600" : "bg-blue-600"
@@ -1942,27 +1957,65 @@ function PickupPageInner() {
                 </span>
               </p>
             )}
-            <p className="text-xs text-gray-400 text-center">
-              この内容で記録します。よろしいですか？
-              <span className="block">Record with this content — is that OK?</span>
-            </p>
+            {checkinSubmitError?.kind === "expired" ? (
+              <div
+                role="alert"
+                className="rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900 font-semibold text-center"
+              >
+                🔒 ログインの有効期限が切れました。まだ記録されていません。「ログインし直す」を押してログインし、もう一度確認してください。
+                <span className="block mt-1 font-normal">
+                  Your login has expired. Nothing has been recorded yet. Press &quot;Log in again&quot;, log in, and do the check once more.
+                </span>
+              </div>
+            ) : checkinSubmitError?.kind === "failed" ? (
+              <div
+                role="alert"
+                className="rounded-xl border-2 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-800 font-semibold text-center"
+              >
+                ⚠ {checkinSubmitError.message}
+              </div>
+            ) : (
+              <p className="text-xs text-gray-400 text-center">
+                この内容で記録します。よろしいですか？
+                <span className="block">Record with this content — is that OK?</span>
+              </p>
+            )}
             <div className="flex gap-3 mt-2">
               <button
-                onClick={() => setShowCheckinConfirm(false)}
+                onClick={() => {
+                  setCheckinSubmitError(null);
+                  setShowCheckinConfirm(false);
+                }}
                 disabled={checkinSubmitting}
                 className="flex-1 rounded-full border border-gray-300 py-3 font-semibold disabled:opacity-40"
               >
                 キャンセル / Cancel
               </button>
-              <button
-                onClick={submitCheckin}
-                disabled={checkinSubmitting}
-                className={`flex-1 rounded-full text-white py-3 font-semibold disabled:opacity-40 ${
-                  checkinField === "arrival" ? "bg-green-600" : "bg-blue-600"
-                }`}
-              >
-                {checkinSubmitting ? "送信中... / Sending..." : "送信する / Submit"}
-              </button>
+              {checkinSubmitError?.kind === "expired" ? (
+                <button
+                  onClick={() => {
+                    window.location.href =
+                      "/login?next=" + encodeURIComponent(window.location.pathname + window.location.search);
+                  }}
+                  className="flex-1 rounded-full bg-blue-600 hover:bg-blue-700 text-white py-3 font-semibold"
+                >
+                  ログインし直す / Log in again
+                </button>
+              ) : (
+                <button
+                  onClick={submitCheckin}
+                  disabled={checkinSubmitting}
+                  className={`flex-1 rounded-full text-white py-3 font-semibold disabled:opacity-40 ${
+                    checkinField === "arrival" ? "bg-green-600" : "bg-blue-600"
+                  }`}
+                >
+                  {checkinSubmitting
+                    ? "送信中... / Sending..."
+                    : checkinSubmitError
+                      ? "もう一度送信 / Try again"
+                      : "送信する / Submit"}
+                </button>
+              )}
             </div>
           </div>
         </div>
