@@ -252,6 +252,10 @@ export default function DashboardPage() {
   const [savingRemarkId, setSavingRemarkId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // A single save in the table failed (note, check, header, cell edit).
+  // Kept apart from `error` (= the month could not be loaded) so the table
+  // stays on screen; it used to be replaced by a lone 再読み込み button.
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
   // 出席確認 overlay — replaces what used to be a full navigation to
@@ -407,6 +411,7 @@ export default function DashboardPage() {
     if (!selectedClass || isHeadcountClass) return;
     setLoading(true);
     setError(null);
+    setSaveError(null);
     try {
       const [
         studentsRes,
@@ -760,7 +765,7 @@ export default function DashboardPage() {
     if (value === original) return;
 
     setSavingRemarkId(studentId);
-    setError(null);
+    setSaveError(null);
     try {
       const res = await fetch("/api/students", {
         method: "PATCH",
@@ -772,7 +777,7 @@ export default function DashboardPage() {
         prev.map((s) => (s.studentId === studentId ? { ...s, remark: value } : s))
       );
     } catch {
-      setError("備考の保存に失敗しました / Failed to save note");
+      setSaveError("備考の保存に失敗しました / Failed to save note");
       setRemarks((prev) => ({ ...prev, [studentId]: original }));
     } finally {
       setSavingRemarkId(null);
@@ -812,7 +817,7 @@ export default function DashboardPage() {
       });
       if (!res.ok) throw new Error("failed");
     } catch {
-      setError("チェックの保存に失敗しました / Failed to save checkbox");
+      setSaveError("チェックの保存に失敗しました / Failed to save checkbox");
       setMonthlyChecks((prev) => ({
         ...prev,
         [studentId]: {
@@ -847,7 +852,7 @@ export default function DashboardPage() {
     }
 
     setSavingLabelColumn(column);
-    setError(null);
+    setSaveError(null);
     try {
       const res = await fetch("/api/class-settings", {
         method: "PATCH",
@@ -859,7 +864,7 @@ export default function DashboardPage() {
       setCheckLabels((prev) => ({ ...prev, [column]: value }));
       dirtyLabelColumnsRef.current.delete(column);
     } catch {
-      setError("見出しの保存に失敗しました / Failed to save header label");
+      setSaveError("見出しの保存に失敗しました / Failed to save header label");
       // leave the column marked dirty — the next blur/retry will try again,
       // and beforeunload will keep warning before it's actually saved
     } finally {
@@ -991,7 +996,7 @@ export default function DashboardPage() {
         : [...others, { date, studentId, status: next, reason }];
     });
     setSavingKey(key);
-    setError(null);
+    setSaveError(null);
 
     try {
       const res = await fetch("/api/attendance", {
@@ -1004,7 +1009,7 @@ export default function DashboardPage() {
       else patchAttendanceCache(selectedClass, date, [{ studentId, status: next, reason }]);
     } catch {
       setRecords(previous); // revert
-      setError("修正の保存に失敗しました。もう一度お試しください / Failed to save the correction, please try again");
+      setSaveError("修正の保存に失敗しました。もう一度お試しください / Failed to save the correction, please try again");
     } finally {
       setSavingKey(null);
     }
@@ -1390,6 +1395,26 @@ export default function DashboardPage() {
             <span className="block text-xs font-normal opacity-80">
               {error === "__SESSION_EXPIRED__" ? "Reload page" : "Retry"}
             </span>
+          </button>
+        </div>
+      )}
+
+      {saveError && !error && (
+        <div
+          role="alert"
+          className="mx-auto flex max-w-3xl items-start gap-3 rounded-xl border-2 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-800 print:hidden"
+        >
+          <p className="flex-1 font-semibold">
+            ⚠ {saveError}
+            <span className="block mt-0.5 font-normal text-red-700">
+              この変更は保存されていません。ほかの記録はそのままです / This change was not saved. Everything else is unchanged.
+            </span>
+          </p>
+          <button
+            onClick={() => setSaveError(null)}
+            className="shrink-0 rounded-full border border-red-300 bg-white px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+          >
+            閉じる / Close
           </button>
         </div>
       )}
