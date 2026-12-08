@@ -3,7 +3,6 @@ import { Zen_Maru_Gothic, M_PLUS_Rounded_1c } from "next/font/google";
 import "./globals.css";
 import RegisterServiceWorker from "./register-sw";
 import VersionWatcher from "./version-watcher";
-import SkyBackdrop from "@/components/SkyBackdrop";
 
 // 丸ゴシック (rounded gothic) -- the typeface most Japanese kindergarten
 // sites use. Japanese glyphs come as unicode-range slices, so only the
@@ -47,7 +46,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <RegisterServiceWorker />
         <VersionWatcher />
-        <SkyBackdrop />
         {children}
       </body>
     </html>
