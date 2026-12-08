@@ -267,6 +267,10 @@ export default function DashboardPage() {
   const [attendanceSubmitted, setAttendanceSubmitted] = useState(false);
   const [attendanceQueuedOffline, setAttendanceQueuedOffline] = useState(false);
   const [attendanceShowConfirmModal, setAttendanceShowConfirmModal] = useState(false);
+  // Set when the server was reached but the save failed (quota, server
+  // error...). Shown inside the confirm popup -- nothing was recorded, so
+  // the teacher must be told plainly and be able to send again.
+  const [attendanceSubmitFailed, setAttendanceSubmitFailed] = useState<string | null>(null);
   const [attendancePendingCount, setAttendancePendingCount] = useState(0);
   const [attendanceSyncing, setAttendanceSyncing] = useState(false);
   const [attendanceReasonPickerFor, setAttendanceReasonPickerFor] = useState<{
@@ -283,6 +287,34 @@ export default function DashboardPage() {
     yearMonth: string;
     records: AttendanceRecord[];
   } | null>(null);
+
+  // Keep that cache in step with every write made from this page. Without
+  // this, re-opening 出席確認 (or ◀/▶ back to a day just submitted) rebuilt
+  // the screen from the pre-write snapshot -- children just marked absent
+  // showed as present again, and confirming would overwrite the real
+  // record with that stale view. `rows` replaces the given students' entry
+  // for `date`; `removeIds` drops entries (a cell cleared back to blank).
+  // A different class/month than the cached one is simply not affected.
+  function patchAttendanceCache(
+    className: string,
+    date: string,
+    rows: { studentId: string; status: AttendanceStatus; reason: string }[],
+    removeIds: string[] = []
+  ) {
+    const cache = attendanceMonthCacheRef.current;
+    if (!cache || cache.className !== className || cache.yearMonth !== date.slice(0, 7)) return;
+    const touched = new Set([...rows.map((r) => r.studentId), ...removeIds]);
+    cache.records = [
+      ...cache.records.filter((r) => !(r.date === date && touched.has(r.studentId))),
+      ...rows.map((r) => ({ date, className, timestamp: "", ...r })),
+    ];
+  }
+
+  // For writes that touch many days at once (期間で登録, 特定の日を削除):
+  // drop the cache so the next 出席確認 open fetches fresh data.
+  function invalidateAttendanceCache() {
+    attendanceMonthCacheRef.current = null;
+  }
 
   // Brief corner notification when a チェック1/2/3 box gets unchecked —
   // lighter-weight than a confirm dialog (these boxes get tapped many
@@ -629,6 +661,7 @@ export default function DashboardPage() {
     if (!selectedClass) return;
     setAttendanceSubmitting(true);
     setAttendanceError(null);
+    setAttendanceSubmitFailed(null);
 
     const attendanceRecords = visibleAttendanceStudents.map((s) => {
       const absence = attendanceAbsences.get(s.studentId);
@@ -655,13 +688,29 @@ export default function DashboardPage() {
     };
 
     try {
-      const res = await fetch("/api/attendance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error("failed");
+      let res: Response;
+      try {
+        res = await fetch("/api/attendance", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } catch {
+        throw new Error("offline"); // never reached the server -> handled below
+      }
+      if (!res.ok) {
+        // The server WAS reached and said no (e.g. Google Sheets quota or a
+        // server error). Queuing this as "offline" told teachers it was
+        // saved when it wasn't -- instead keep the popup open, show that
+        // nothing was recorded, and let them send again. The table and
+        // cache are left untouched since nothing changed on the server.
+        setAttendanceSubmitFailed(
+          `保存できませんでした（エラー ${res.status}）。まだ記録されていません。少し待ってから「もう一度送信」を押してください / Not saved (error ${res.status}). Nothing has been recorded yet — wait a moment and press "Try again".`
+        );
+        return;
+      }
       mergeIntoRecords();
+      patchAttendanceCache(selectedClass, attendanceDate, attendanceRecords);
       setAttendanceSubmitted(true);
       setAttendanceQueuedOffline(false);
       setAttendanceShowConfirmModal(false);
@@ -673,11 +722,13 @@ export default function DashboardPage() {
         load(); // background reconciliation -- the merge above already updated the table
       }
     } catch {
-      // Network failure (offline) or the request never reached the server —
-      // save it locally and retry automatically once the connection returns.
+      // Network failure only (offline / the request never reached the
+      // server) — save it locally and retry automatically once the
+      // connection returns. Server-side errors are handled above instead.
       enqueue(payload);
       refreshAttendancePendingCount();
       mergeIntoRecords();
+      patchAttendanceCache(selectedClass, attendanceDate, attendanceRecords);
       setAttendanceSubmitted(true);
       setAttendanceQueuedOffline(true);
       setAttendanceShowConfirmModal(false);
@@ -935,6 +986,8 @@ export default function DashboardPage() {
         body: JSON.stringify({ date, className: selectedClass, studentId, status: next, reason }),
       });
       if (!res.ok) throw new Error("failed");
+      if (next === null) patchAttendanceCache(selectedClass, date, [], [studentId]);
+      else patchAttendanceCache(selectedClass, date, [{ studentId, status: next, reason }]);
     } catch {
       setRecords(previous); // revert
       setError("修正の保存に失敗しました。もう一度お試しください / Failed to save the correction, please try again");
@@ -979,6 +1032,7 @@ export default function DashboardPage() {
       if (!res.ok) throw new Error("failed");
       const data = await res.json();
       setClearDayDone(data.count ?? 0);
+      invalidateAttendanceCache();
       await load();
     } catch {
       setClearDayError("削除に失敗しました / Failed to delete");
@@ -1053,6 +1107,7 @@ export default function DashboardPage() {
 
     setBulkApplying(false);
     setBulkProgress(null);
+    invalidateAttendanceCache();
 
     if (failures > 0) {
       setBulkError(
@@ -1815,7 +1870,10 @@ export default function DashboardPage() {
                           <span className="block text-[10px] font-normal opacity-70">Cancel</span>
                         </button>
                         <button
-                          onClick={() => setAttendanceShowConfirmModal(true)}
+                          onClick={() => {
+                            setAttendanceSubmitFailed(null);
+                            setAttendanceShowConfirmModal(true);
+                          }}
                           disabled={attendanceSubmitting}
                           className="rounded-full bg-green-600 text-white px-6 py-3 font-semibold disabled:opacity-40"
                         >
@@ -2072,13 +2130,25 @@ export default function DashboardPage() {
                             </div>
                           )}
 
-                          <p className="text-xs text-gray-400 text-center">
-                            この内容で記録します。よろしいですか？
-                            <span className="block">Record with this content — is that OK?</span>
-                          </p>
+                          {attendanceSubmitFailed ? (
+                            <div
+                              role="alert"
+                              className="rounded-xl border-2 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-800 font-semibold text-center"
+                            >
+                              ⚠ {attendanceSubmitFailed}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-gray-400 text-center">
+                              この内容で記録します。よろしいですか？
+                              <span className="block">Record with this content — is that OK?</span>
+                            </p>
+                          )}
                           <div className="flex gap-3 mt-2">
                             <button
-                              onClick={() => setAttendanceShowConfirmModal(false)}
+                              onClick={() => {
+                                setAttendanceSubmitFailed(null);
+                                setAttendanceShowConfirmModal(false);
+                              }}
                               disabled={attendanceSubmitting}
                               className="flex-1 rounded-full border border-gray-300 py-3 font-semibold disabled:opacity-40"
                             >
@@ -2089,7 +2159,11 @@ export default function DashboardPage() {
                               disabled={attendanceSubmitting}
                               className="flex-1 rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
                             >
-                              {attendanceSubmitting ? "送信中... / Sending..." : "送信する / Submit"}
+                              {attendanceSubmitting
+                                ? "送信中... / Sending..."
+                                : attendanceSubmitFailed
+                                  ? "もう一度送信 / Try again"
+                                  : "送信する / Submit"}
                             </button>
                           </div>
                         </div>
