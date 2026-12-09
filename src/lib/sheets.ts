@@ -27,7 +27,27 @@ export function getSheetsClient() {
     key: key.replace(/\\n/g, "\n"),
     scopes: ["https://www.googleapis.com/auth/spreadsheets"],
   });
-  cachedSheetsClient = google.sheets({ version: "v4", auth });
+  cachedSheetsClient = google.sheets({
+    version: "v4",
+    auth,
+    // Google allows only ~60 Sheets reads per minute for this whole app
+    // (one service account), and one 出席簿 load already makes ~10. When
+    // several teachers open pages at once, Google answers 429 "quota
+    // exceeded" for a few seconds. The client library already retries
+    // reads, but only for ~2s in total -- too short to outlast that. Wait
+    // longer instead (about 1.5s, 1s, 4s, 10s between tries, ~17s at
+    // most) so a teacher sees a slower load rather than an error.
+    // Same status codes and methods the library already retries (GET/PUT
+    // and friends; never POST, so an append can't be written twice) --
+    // only the waiting changes.
+    retryConfig: {
+      retry: 4,
+      retryDelay: 1500,
+      retryDelayMultiplier: 3,
+      maxRetryDelay: 10000,
+      totalTimeout: 25000,
+    },
+  });
   return cachedSheetsClient;
 }
 

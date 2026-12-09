@@ -14,6 +14,7 @@ import type { AbsenceBucket } from "@/lib/absenceReasons";
 import { enqueue, flushQueue, getQueue } from "@/lib/offlineQueue";
 import Select from "@/components/Select";
 import { SkeletonBlock } from "@/components/Skeleton";
+import SlowLoadNotice from "@/components/SlowLoadNotice";
 
 // English names for the 5 attendance statuses, used only in the edit
 // popup's buttons — NOT in the compact day-by-day grid cells (出/欠/遅/
@@ -1432,7 +1433,10 @@ export default function DashboardPage() {
       )}
 
       {loading ? (
-        <SkeletonBlock />
+        <div className="relative">
+          <SkeletonBlock />
+          <SlowLoadNotice />
+        </div>
       ) : error ? null : students.length === 0 ? (
         <p className="text-gray-500 text-sm text-center">
           このクラスにはまだ生徒が登録されていません
