@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSelectedClass } from "@/hooks/useSelectedClass";
 import { useExtraClasses } from "@/hooks/useExtraClasses";
+import { useClassTeachers } from "@/hooks/useClassTeachers";
 import { classNameToBranchGrade, classNameToEnglish } from "@/lib/classes";
 import HeadcountDashboard from "./HeadcountDashboard";
 import { apiFetch, SessionExpiredError } from "@/lib/apiFetch";
@@ -252,6 +253,7 @@ export default function DashboardPage() {
   const [savingRemarkId, setSavingRemarkId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { teacherNames: classTeachers } = useClassTeachers();
   // A single save in the table failed (note, check, header, cell edit).
   // Kept apart from `error` (= the month could not be loaded) so the table
   // stays on screen; it used to be replaced by a lone 再読み込み button.
@@ -1221,6 +1223,16 @@ export default function DashboardPage() {
           <h1 className="text-xl font-bold">{selectedClass}</h1>
           <p className="text-xs text-gray-400">
             {classNameToEnglish(selectedClass, extraClassEnNames)}
+          </p>
+          {/* Always rendered (invisible until known / when unset) so the
+              header doesn't jump once the teacher list arrives. */}
+          <p
+            className={`text-sm font-semibold text-gray-700 ${
+              classTeachers[selectedClass] ? "" : "invisible"
+            }`}
+          >
+            👩‍🏫 担任 {classTeachers[selectedClass] || "—"}
+            <span className="ml-1 text-xs font-normal text-gray-400">Class teacher</span>
           </p>
           <p className="text-sm text-gray-500">
             出席簿
