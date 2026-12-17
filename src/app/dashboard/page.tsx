@@ -1366,9 +1366,9 @@ export default function DashboardPage() {
       </p>
 
       <p className="text-xs text-gray-400 text-center print:hidden">
-        過去の日付、または登録済みの未来日のマスをタップすると修正メニューが開きます（出/欠/遅/早/出停）
+        日付のマスをタップすると修正メニューが開きます（出/欠/遅/早/出停・未来の日もOK）
         <span className="block">
-          Tap a past date, or a future date that already has data, to open the edit menu
+          Tap any date to open the edit menu — future dates too
         </span>
       </p>
 
@@ -1621,7 +1621,6 @@ export default function DashboardPage() {
                       // normal editor and picking a status (e.g. 出 for a
                       // special class) overrides it for just this student.
                       const showHolidayDefault = !status && closedDates.has(date);
-                      const isFuture = date > today;
                       // Before this student's own start date, attendance
                       // simply isn't possible -- always locked, regardless
                       // of past/future, and any stray legacy record for it
@@ -1632,11 +1631,10 @@ export default function DashboardPage() {
                       // last enrolled day (inclusive), attendance isn't
                       // possible either. See endDateByStudent above.
                       const afterEnd = !!(s.endDate && date > s.endDate);
-                      // Blank future days are locked (use 期間で登録 instead)
-                      // to avoid casual future taps, but a future day that
-                      // already has data (e.g. a mistaken bulk entry) can
-                      // still be tapped open to fix or clear it.
-                      const isLocked = (isFuture && !status) || beforeStart || afterEnd;
+                      // Future days are open too, so an absence that is
+                      // known in advance can be entered straight from the
+                      // table. Only the enrollment window locks a cell.
+                      const isLocked = beforeStart || afterEnd;
                       const key = `${s.studentId}|${date}`;
                       const isSaving = savingKey === key;
 
