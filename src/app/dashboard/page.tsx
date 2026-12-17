@@ -1761,7 +1761,34 @@ export default function DashboardPage() {
               ◀
             </button>
             <div className="flex flex-col items-center">
-              <p className="text-lg font-bold w-48 text-center">{formatDateLabel(attendanceDate)}</p>
+              {/* The date is also a picker, so backfilling a day months ago
+                  doesn't take dozens of ◀ taps. The invisible native input
+                  sits on top: phones open their own calendar on tap, and
+                  showPicker() does the same on desktop. */}
+              <div className="relative w-60 flex items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-1 focus-within:ring-2 focus-within:ring-blue-500">
+                <span aria-hidden="true">📅</span>
+                <span className="text-lg font-bold">{formatDateLabel(attendanceDate)}</span>
+                <input
+                  type="date"
+                  aria-label="日付を選ぶ / Choose a date"
+                  value={attendanceDate}
+                  max={today}
+                  onClick={(e) => {
+                    try {
+                      e.currentTarget.showPicker();
+                    } catch {
+                      // older browsers: the input still works on its own
+                    }
+                  }}
+                  onChange={(e) => {
+                    const picked = e.target.value;
+                    // ignore "cleared", half-typed years and future days
+                    // (some phones don't enforce max)
+                    if (picked >= "2020-01-01" && picked <= today) setAttendanceDate(picked);
+                  }}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </div>
               <button
                 onClick={() => setAttendanceDate(today)}
                 tabIndex={attendanceDate === today ? -1 : 0}
