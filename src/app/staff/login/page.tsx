@@ -2,19 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useStaffLang, StaffLangSwitch } from "@/components/StaffLang";
 
-// Same look as /login, for the staff code (入退出記録 page only). English only:
-// this page is used by Thai staff.
+// Same look as /login, for the staff code (入退出記録 page only). English or
+// Japanese, with the same EN / 日本語 switch as the staff page.
 export default function StaffLoginPage() {
   const router = useRouter();
   const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [lang, setLang] = useStaffLang();
+  const t = (ja: string, en: string) => (lang === "ja" ? ja : en);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
-    setError(null);
+    setError(false);
     try {
       const res = await fetch("/api/staff-login", {
         method: "POST",
@@ -22,7 +25,7 @@ export default function StaffLoginPage() {
         body: JSON.stringify({ code }),
       });
       if (!res.ok) {
-        setError("Incorrect code");
+        setError(true);
         return;
       }
       const params = new URLSearchParams(window.location.search);
@@ -38,16 +41,21 @@ export default function StaffLoginPage() {
   return (
     <main className="min-h-screen flex items-center justify-center p-6">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full max-w-xs">
+        <div className="self-center">
+          <StaffLangSwitch lang={lang} onChange={setLang} />
+        </div>
         <h1 className="text-xl font-bold text-center">
           Yumego
-          <span className="block text-sm font-normal text-gray-500">Entry/Exit Log</span>
+          <span className="block text-sm font-normal text-gray-500">
+            {t("入退出記録", "Entry/Exit Log")}
+          </span>
         </h1>
         <input
           type="password"
           inputMode="numeric"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="Code"
+          placeholder={t("コード", "Code")}
           className="border rounded px-3 py-3 text-center text-lg"
           autoFocus
           required
@@ -57,9 +65,11 @@ export default function StaffLoginPage() {
           disabled={submitting || !code}
           className="rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
         >
-          {submitting ? "Checking..." : "Enter"}
+          {submitting ? t("確認中...", "Checking...") : t("入る", "Enter")}
         </button>
-        {error && <p className="text-red-600 text-sm text-center">{error}</p>}
+        {error && (
+          <p className="text-red-600 text-sm text-center">{t("コードが違います", "Incorrect code")}</p>
+        )}
       </form>
     </main>
   );

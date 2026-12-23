@@ -9,26 +9,33 @@ import { apiFetch, SessionExpiredError } from "@/lib/apiFetch";
 import { SkeletonRows } from "@/components/Skeleton";
 import type { OutingDestination, OutingLog, Teacher } from "@/lib/sheets";
 import Select from "@/components/Select";
+import { useStaffLang, StaffLangSwitch, type StaffLang } from "@/components/StaffLang";
 
-// The staff page (/staff) is used by Thai staff only, so it shows English
-// only. The admin page keeps the usual "日本語 / English". `bi` is for
-// one-line strings, <Bil> for the "Japanese, English underneath" pairs.
-function bi(staff: boolean, ja: string, en: string) {
-  return staff ? en : `${ja} / ${en}`;
+// Text language. The admin page keeps the usual "日本語 / English" ("both").
+// The staff page (/staff) shows ONE language, chosen with the EN / 日本語
+// switch (Thai staff read English; Japanese staff may use it too). `bi` is
+// for one-line strings, <Bil> for the "Japanese, English underneath" pairs.
+type Lang = StaffLang | "both";
+
+function bi(lang: Lang, ja: string, en: string) {
+  if (lang === "en") return en;
+  if (lang === "ja") return ja;
+  return `${ja} / ${en}`;
 }
 
 function Bil({
-  staff,
+  lang,
   ja,
   en,
   enClassName,
 }: {
-  staff: boolean;
+  lang: Lang;
   ja: string;
   en: string;
   enClassName: string;
 }) {
-  if (staff) return <>{en}</>;
+  if (lang === "en") return <>{en}</>;
+  if (lang === "ja") return <>{ja}</>;
   return (
     <>
       {ja}
@@ -85,24 +92,24 @@ function TeacherSignField({
   value,
   onChange,
   teachers,
-  staff,
+  lang,
 }: {
   ja: string;
   en: string;
   value: string;
   onChange: (value: string) => void;
   teachers: Teacher[];
-  staff: boolean;
+  lang: Lang;
 }) {
   const isFromList = teachers.some((t) => t.name === value);
   return (
     <label className="flex flex-col gap-1 text-sm flex-1 min-w-0">
-      <Bil staff={staff} ja={ja} en={en} enClassName="text-xs font-normal text-gray-500" />
+      <Bil lang={lang} ja={ja} en={en} enClassName="text-xs font-normal text-gray-500" />
       <Select
         value={isFromList ? value : ""}
         onChange={onChange}
         options={[
-          { value: "", label: bi(staff, "選択なし", "None") },
+          { value: "", label: bi(lang, "選択なし", "None") },
           ...teachers.map((t) => ({ value: t.name, label: t.name })),
         ]}
         className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white flex items-center justify-between gap-2"
@@ -112,7 +119,7 @@ function TeacherSignField({
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={bi(staff, "名前", "Name")}
+          placeholder={bi(lang, "名前", "Name")}
           className="border border-gray-300 rounded-lg px-3 py-2 mt-1"
         />
       )}
@@ -180,7 +187,9 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
   const searchParams = useSearchParams();
   const branch = (searchParams.get("branch") ?? "") as Branch | "";
   const { activeClasses, enNames } = useExtraClasses();
-  const classLabel = (c: string) => (staff ? staffClassLabel(c, enNames) : c);
+  const [staffLang, setStaffLang] = useStaffLang();
+  const lang: Lang = staff ? staffLang : "both";
+  const classLabel = (c: string) => (lang === "en" ? staffClassLabel(c, enNames) : c);
 
   const now = new Date();
   const yearParamRaw = searchParams.get("year");
@@ -244,12 +253,12 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
       if (err instanceof SessionExpiredError) {
         setError("__SESSION_EXPIRED__");
       } else {
-        setError(bi(staff, "データの取得に失敗しました", "Failed to load data"));
+        setError("__LOAD_FAILED__");
       }
     } finally {
       setLoading(false);
     }
-  }, [branch, yearMonth, staff]);
+  }, [branch, yearMonth]);
 
   const loadDestinations = useCallback(async () => {
     try {
@@ -372,7 +381,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
       if (!form.date || !form.className || !form.departureTime || !form.departureSign.trim()) {
         setFormError(
           bi(
-            staff,
+            lang,
             "日付・クラス・退室時間・退室確認サインは必須です",
             "Date, class, departure time, and departure sign are required"
           )
@@ -380,7 +389,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
         return;
       }
       if (!Number.isFinite(headcountNum) || headcountNum < 0) {
-        setFormError(bi(staff, "人数を正しく入力してください", "Please enter a valid headcount"));
+        setFormError(bi(lang, "人数を正しく入力してください", "Please enter a valid headcount"));
         return;
       }
     }
@@ -388,7 +397,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
       if (!form.returnTime || !form.returnSign.trim()) {
         setFormError(
           bi(
-            staff,
+            lang,
             "入室時間と入室確認サインを入力してください",
             "Please enter the return time and return sign"
           )
@@ -419,7 +428,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
       setForm(null);
       await load();
     } catch {
-      setFormError(bi(staff, "保存に失敗しました", "Failed to save"));
+      setFormError(bi(lang, "保存に失敗しました", "Failed to save"));
     } finally {
       setSaving(false);
     }
@@ -450,15 +459,18 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-4 w-full max-w-xs">
-          <h1 className="text-xl font-bold text-center">Entry/Exit Log</h1>
-          <p className="text-sm text-gray-500 text-center">Choose your branch</p>
+          <StaffLangSwitch lang={staffLang} onChange={setStaffLang} />
+          <h1 className="text-xl font-bold text-center">{bi(lang, "入退出記録", "Entry/Exit Log")}</h1>
+          <p className="text-sm text-gray-500 text-center">
+            {bi(lang, "支店を選んでください", "Choose your branch")}
+          </p>
           {(["プロンポン", "トンロー"] as Branch[]).map((b) => (
             <Link
               key={b}
               href={`/staff?branch=${encodeURIComponent(b)}`}
               className="w-full rounded-full bg-green-600 text-white py-4 text-center text-lg font-semibold"
             >
-              {branchToEnglish(b)}
+              {lang === "en" ? branchToEnglish(b) : b}
             </Link>
           ))}
         </div>
@@ -487,7 +499,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold">
-            {staff ? `${branchToEnglish(branch)} Entry/Exit Log` : `${branch} 入退出記録`}
+            {lang === "en" ? `${branchToEnglish(branch)} Entry/Exit Log` : `${branch} 入退出記録`}
           </h1>
           {!staff && (
             <p className="text-xs text-gray-400">
@@ -495,8 +507,10 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
             </p>
           )}
           <p className="text-sm text-gray-500">
-            {staff ? (
+            {lang === "en" ? (
               "Pick the destination from the list, or type your own"
+            ) : lang === "ja" ? (
+              "行き先はリストから選ぶか、自由入力できます"
             ) : (
               <>
                 行き先は登録済みのリストから選ぶか、自由入力できます
@@ -509,12 +523,15 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
         </div>
         <div className="flex items-center gap-2 ml-auto">
           {staff ? (
-            <Link
-              href="/staff"
-              className="rounded-full bg-gray-100 text-gray-600 px-4 py-2.5 text-sm font-semibold"
-            >
-              Change branch
-            </Link>
+            <>
+              <StaffLangSwitch lang={staffLang} onChange={setStaffLang} />
+              <Link
+                href="/staff"
+                className="rounded-full bg-gray-100 text-gray-600 px-4 py-2.5 text-sm font-semibold"
+              >
+                {bi(lang, "支店を変更", "Change branch")}
+              </Link>
+            </>
           ) : (
             <>
               <Link
@@ -540,17 +557,17 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
         <button
           onClick={goPrevMonth}
           className="rounded-full bg-gray-100 text-gray-600 w-9 h-9 flex items-center justify-center"
-          aria-label={bi(staff, "前の月", "Previous month")}
+          aria-label={bi(lang, "前の月", "Previous month")}
         >
           ◀
         </button>
-        <p className={`text-lg font-bold text-center ${staff ? "w-44 whitespace-nowrap" : "w-32"}`}>
-          {staff ? `${MONTHS_EN[month - 1]} ${year}` : `${year}年${month}月`}
+        <p className={`text-lg font-bold text-center ${lang === "en" ? "w-44 whitespace-nowrap" : "w-32"}`}>
+          {lang === "en" ? `${MONTHS_EN[month - 1]} ${year}` : `${year}年${month}月`}
         </p>
         <button
           onClick={goNextMonth}
           className="rounded-full bg-gray-100 text-gray-600 w-9 h-9 flex items-center justify-center"
-          aria-label={bi(staff, "次の月", "Next month")}
+          aria-label={bi(lang, "次の月", "Next month")}
         >
           ▶
         </button>
@@ -560,22 +577,26 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
         onClick={openAddForm}
         className="self-center rounded-full bg-green-600 text-white px-5 py-2.5 text-sm font-semibold"
       >
-        <Bil staff={staff} ja="＋ 退室を記録" en="＋ Record departure" enClassName="block text-[10px] font-normal opacity-70" />
+        <Bil lang={lang} ja="＋ 退室を記録" en="＋ Record departure" enClassName="block text-[10px] font-normal opacity-70" />
       </button>
 
       {error && (
         <div className="flex flex-col items-center gap-2">
           <p className="text-red-600 text-sm text-center">
             {error === "__SESSION_EXPIRED__"
-              ? bi(staff, "セッションの有効期限が切れました", "Your session has expired")
-              : error}
+              ? bi(lang, "セッションの有効期限が切れました", "Your session has expired")
+              : error === "__LOAD_FAILED__"
+                ? bi(lang, "データの取得に失敗しました", "Failed to load data")
+                : error}
           </p>
           <button
             onClick={error === "__SESSION_EXPIRED__" ? () => window.location.reload() : () => load()}
             className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
           >
-            {staff ? (
+            {lang === "en" ? (
               error === "__SESSION_EXPIRED__" ? "🔄 Reload page" : "🔄 Retry"
+            ) : lang === "ja" ? (
+              error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"
             ) : (
               <>
                 {error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"}
@@ -594,13 +615,13 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
         </div>
       ) : entries.length === 0 ? (
         <p className="text-gray-400 text-sm text-center py-8">
-          <Bil staff={staff} ja="この月の記録はまだありません" en="No records yet this month" enClassName="block text-xs" />
+          <Bil lang={lang} ja="この月の記録はまだありません" en="No records yet this month" enClassName="block text-xs" />
         </p>
       ) : (
         <div className="flex flex-col gap-2 max-w-2xl w-full mx-auto">
           {entries.map((entry) => {
             const isBack = entry.returnTime !== "";
-            const paren = (name: string) => (staff ? ` (${name})` : `（${name}）`);
+            const paren = (name: string) => (lang === "en" ? ` (${name})` : `（${name}）`);
             return (
               <div
                 key={entry.id}
@@ -611,21 +632,21 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                 <div>
                   <p className="font-semibold">
                     {classLabel(entry.className)}　{entry.date}　{entry.headcount}
-                    {staff ? " children" : "人"}
+                    {lang === "en" ? " children" : "人"}
                     {entry.description ? `　${entry.description}` : ""}
                   </p>
                   <p className="text-sm text-gray-600">
-                    {staff ? "Departed" : "退室"} {entry.departureTime}
+                    {lang === "en" ? "Departed" : "退室"} {entry.departureTime}
                     {entry.departureSign ? paren(entry.departureSign) : ""}
                     {"　"}
                     {isBack ? (
                       <>
-                        {staff ? "Returned" : "入室"} {entry.returnTime}
+                        {lang === "en" ? "Returned" : "入室"} {entry.returnTime}
                         {entry.returnSign ? paren(entry.returnSign) : ""}
                       </>
                     ) : (
                       <span className="text-amber-700 font-semibold">
-                        {bi(staff, "未入室", "Not back yet")}
+                        {bi(lang, "未入室", "Not back yet")}
                       </span>
                     )}
                   </p>
@@ -636,14 +657,14 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                       onClick={() => openReturnForm(entry)}
                       className="rounded-full bg-amber-500 text-white px-3 py-1.5 text-xs font-semibold"
                     >
-                      <Bil staff={staff} ja="入室を記録" en="Record return" enClassName="block text-[9px] font-normal opacity-80" />
+                      <Bil lang={lang} ja="入室を記録" en="Record return" enClassName="block text-[9px] font-normal opacity-80" />
                     </button>
                   )}
                   <button
                     onClick={() => openEditForm(entry)}
                     className="rounded-full bg-gray-100 text-gray-600 px-3 py-1.5 text-xs font-semibold"
                   >
-                    {bi(staff, "編集", "Edit")}
+                    {bi(lang, "編集", "Edit")}
                   </button>
                   {!staff && (
                     <button
@@ -722,20 +743,20 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
           >
             <h2 className="font-bold text-lg">
               {form.mode === "add" && (
-                <Bil staff={staff} ja="退室を記録" en="Record departure" enClassName="block text-sm font-normal text-gray-500" />
+                <Bil lang={lang} ja="退室を記録" en="Record departure" enClassName="block text-sm font-normal text-gray-500" />
               )}
               {form.mode === "return" && (
-                <Bil staff={staff} ja="入室を記録" en="Record return" enClassName="block text-sm font-normal text-gray-500" />
+                <Bil lang={lang} ja="入室を記録" en="Record return" enClassName="block text-sm font-normal text-gray-500" />
               )}
               {form.mode === "edit" && (
-                <Bil staff={staff} ja="記録を編集" en="Edit record" enClassName="block text-sm font-normal text-gray-500" />
+                <Bil lang={lang} ja="記録を編集" en="Edit record" enClassName="block text-sm font-normal text-gray-500" />
               )}
             </h2>
 
             {form.mode !== "return" && (
               <>
                 <label className="flex flex-col gap-1 text-sm">
-                  <Bil staff={staff} ja="日付" en="Date" enClassName="text-xs font-normal text-gray-500" />
+                  <Bil lang={lang} ja="日付" en="Date" enClassName="text-xs font-normal text-gray-500" />
                   <input
                     type="date"
                     value={form.date}
@@ -745,7 +766,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                 </label>
 
                 <label className="flex flex-col gap-1 text-sm">
-                  <Bil staff={staff} ja="クラス" en="Class" enClassName="text-xs font-normal text-gray-500" />
+                  <Bil lang={lang} ja="クラス" en="Class" enClassName="text-xs font-normal text-gray-500" />
                   <Select
                     value={form.className}
                     onChange={(value) =>
@@ -757,7 +778,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                 </label>
 
                 <label className="flex flex-col gap-1 text-sm">
-                  <Bil staff={staff} ja="人数" en="Headcount" enClassName="text-xs font-normal text-gray-500" />
+                  <Bil lang={lang} ja="人数" en="Headcount" enClassName="text-xs font-normal text-gray-500" />
                   <input
                     type="number"
                     min={0}
@@ -765,14 +786,14 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                     onChange={(e) =>
                       setForm((f) => (f ? { ...f, headcount: e.target.value } : f))
                     }
-                    placeholder={staff ? "e.g. 15" : "例：15"}
+                    placeholder={lang === "en" ? "e.g. 15" : "例：15"}
                     className="border border-gray-300 rounded-lg px-3 py-2"
                   />
                 </label>
 
                 <div className="flex gap-3">
                   <label className="flex flex-col gap-1 text-sm flex-1">
-                    <Bil staff={staff} ja="退室時間" en="Departure time" enClassName="text-xs font-normal text-gray-500" />
+                    <Bil lang={lang} ja="退室時間" en="Departure time" enClassName="text-xs font-normal text-gray-500" />
                     <input
                       type="time"
                       value={form.departureTime}
@@ -790,12 +811,12 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                       setForm((f) => (f ? { ...f, departureSign: value } : f))
                     }
                     teachers={branchTeachers}
-                    staff={staff}
+                    lang={lang}
                   />
                 </div>
 
                 <label className="flex flex-col gap-1 text-sm">
-                  <Bil staff={staff} ja="行き先・内容（任意）" en="Destination/notes (optional)" enClassName="text-xs font-normal text-gray-500" />
+                  <Bil lang={lang} ja="行き先・内容（任意）" en="Destination/notes (optional)" enClassName="text-xs font-normal text-gray-500" />
                   <Select
                     value={
                       destinations.some((d) => d.name === form.description)
@@ -806,7 +827,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                       setForm((f) => (f ? { ...f, description: value } : f))
                     }
                     options={[
-                      { value: "", label: bi(staff, "選択なし", "None") },
+                      { value: "", label: bi(lang, "選択なし", "None") },
                       ...destinations.map((d) => ({ value: d.name, label: d.name })),
                     ]}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white flex items-center justify-between gap-2"
@@ -819,7 +840,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                       onChange={(e) =>
                         setForm((f) => (f ? { ...f, description: e.target.value } : f))
                       }
-                      placeholder={staff ? "e.g. a nearby park" : "例：近所の公園"}
+                      placeholder={lang === "en" ? "e.g. a nearby park" : "例：近所の公園"}
                       className="border border-gray-300 rounded-lg px-3 py-2 mt-1"
                     />
                   )}
@@ -830,7 +851,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
             {(form.mode === "return" || form.mode === "edit") && (
               <div className="flex gap-3">
                 <label className="flex flex-col gap-1 text-sm flex-1">
-                  <Bil staff={staff} ja="入室時間" en="Return time" enClassName="text-xs font-normal text-gray-500" />
+                  <Bil lang={lang} ja="入室時間" en="Return time" enClassName="text-xs font-normal text-gray-500" />
                   <input
                     type="time"
                     value={form.returnTime}
@@ -846,7 +867,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                   value={form.returnSign}
                   onChange={(value) => setForm((f) => (f ? { ...f, returnSign: value } : f))}
                   teachers={branchTeachers}
-                  staff={staff}
+                  lang={lang}
                 />
               </div>
             )}
@@ -859,14 +880,14 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                 disabled={saving}
                 className="rounded-full bg-gray-100 text-gray-600 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
               >
-                {bi(staff, "キャンセル", "Cancel")}
+                {bi(lang, "キャンセル", "Cancel")}
               </button>
               <button
                 onClick={submitForm}
                 disabled={saving}
                 className="rounded-full bg-green-600 text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
               >
-                {saving ? bi(staff, "保存中...", "Saving...") : bi(staff, "保存する", "Save")}
+                {saving ? bi(lang, "保存中...", "Saving...") : bi(lang, "保存する", "Save")}
               </button>
             </div>
           </div>
