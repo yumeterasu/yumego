@@ -36,3 +36,37 @@ export async function isValidAuthToken(token: string | undefined): Promise<boole
   const expected = await createAuthToken();
   return token === expected;
 }
+
+// ---------------------------------------------------------------------
+// Staff access (Thai staff who may only use the 入退出記録 page).
+//
+// A second, separate credential: its own code (STAFF_CODE env var, never
+// written into source because this repo is public) and its own cookie.
+// The token is salted with a "staff:" prefix so it can never equal the
+// main app token, even if both codes happened to be the same. proxy.ts
+// only lets this cookie reach the /staff page and a short allowlist of
+// outings APIs -- it does not open the rest of the app.
+// If STAFF_CODE is not set, staff access is simply off.
+// ---------------------------------------------------------------------
+
+export const STAFF_COOKIE_NAME = "yumego_staff";
+
+export async function checkStaffCode(candidate: string): Promise<boolean> {
+  const expected = process.env.STAFF_CODE;
+  return !!expected && candidate === expected;
+}
+
+export async function createStaffToken(): Promise<string> {
+  const code = process.env.STAFF_CODE;
+  const secret = process.env.SESSION_SECRET;
+  if (!code || !secret) {
+    throw new Error("Missing STAFF_CODE or SESSION_SECRET env vars");
+  }
+  return computeToken(`staff:${code}`, secret);
+}
+
+export async function isValidStaffToken(token: string | undefined): Promise<boolean> {
+  if (!token || !process.env.STAFF_CODE) return false;
+  const expected = await createStaffToken();
+  return token === expected;
+}
