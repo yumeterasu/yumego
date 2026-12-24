@@ -4,15 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStaffLang, StaffLangSwitch } from "@/components/StaffLang";
 
-// Same look as /login, for the staff code (入退出記録 page only). English or
-// Japanese, with the same EN / 日本語 switch as the staff page.
+// Same look as /login, for the staff code (入退出記録 page only). English,
+// Japanese or Thai, with the same EN / ไทย / 日本語 switch as the staff page.
 export default function StaffLoginPage() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [lang, setLang] = useStaffLang();
-  const t = (ja: string, en: string) => (lang === "ja" ? ja : en);
+  const t = (ja: string, en: string, th: string) => (lang === "ja" ? ja : lang === "th" ? th : en);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,7 +47,7 @@ export default function StaffLoginPage() {
         <h1 className="text-xl font-bold text-center">
           Yumego
           <span className="block text-sm font-normal text-gray-500">
-            {t("入退出記録", "Entry/Exit Log")}
+            {t("入退出記録", "Entry/Exit Log", "บันทึกเข้า-ออก")}
           </span>
         </h1>
         <input
@@ -55,7 +55,7 @@ export default function StaffLoginPage() {
           inputMode="numeric"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder={t("コード", "Code")}
+          placeholder={t("コード", "Code", "รหัส")}
           className="border rounded px-3 py-3 text-center text-lg"
           autoFocus
           required
@@ -65,10 +65,10 @@ export default function StaffLoginPage() {
           disabled={submitting || !code}
           className="rounded-full bg-green-600 text-white py-3 font-semibold disabled:opacity-40"
         >
-          {submitting ? t("確認中...", "Checking...") : t("入る", "Enter")}
+          {submitting ? t("確認中...", "Checking...", "กำลังตรวจสอบ...") : t("入る", "Enter", "เข้า")}
         </button>
         {error && (
-          <p className="text-red-600 text-sm text-center">{t("コードが違います", "Incorrect code")}</p>
+          <p className="text-red-600 text-sm text-center">{t("コードが違います", "Incorrect code", "รหัสไม่ถูกต้อง")}</p>
         )}
       </form>
     </main>

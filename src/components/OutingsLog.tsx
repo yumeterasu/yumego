@@ -12,15 +12,64 @@ import Select from "@/components/Select";
 import { useStaffLang, StaffLangSwitch, type StaffLang } from "@/components/StaffLang";
 
 // Text language. The admin page keeps the usual "日本語 / English" ("both").
-// The staff page (/staff) shows ONE language, chosen with the EN / 日本語
-// switch (Thai staff read English; Japanese staff may use it too). `bi` is
-// for one-line strings, <Bil> for the "Japanese, English underneath" pairs.
+// The staff page (/staff) shows ONE language, chosen with the EN / ไทย /
+// 日本語 switch. `bi` is for one-line strings, <Bil> for the "Japanese,
+// English underneath" pairs, `one` for spots that never show both.
+// Thai comes from TH, keyed by the English text (missing -> English).
 type Lang = StaffLang | "both";
 
-function bi(lang: Lang, ja: string, en: string) {
+const TH: Record<string, string> = {
+  Cancel: "ยกเลิก",
+  "Change branch": "เปลี่ยนสาขา",
+  "Choose your branch": "เลือกสาขา",
+  Class: "ห้องเรียน",
+  Date: "วันที่",
+  "Departure sign": "ผู้เซ็นตอนออก",
+  "Departure time": "เวลาออก",
+  "Destination/notes (optional)": "สถานที่/หมายเหตุ (ไม่บังคับ)",
+  Edit: "แก้ไข",
+  "Edit record": "แก้ไขบันทึก",
+  "Entry/Exit Log": "บันทึกเข้า-ออก",
+  "Failed to load data": "โหลดข้อมูลไม่สำเร็จ",
+  "Failed to save": "บันทึกไม่สำเร็จ",
+  Headcount: "จำนวนเด็ก",
+  Name: "ชื่อ",
+  "Next month": "เดือนถัดไป",
+  "Previous month": "เดือนก่อน",
+  "No records yet this month": "เดือนนี้ยังไม่มีบันทึก",
+  None: "ไม่เลือก",
+  "Not back yet": "ยังไม่กลับ",
+  "Please enter a valid headcount": "กรุณาใส่จำนวนเด็กให้ถูกต้อง",
+  "Record departure": "บันทึกออกจากห้อง",
+  "＋ Record departure": "＋ บันทึกออกจากห้อง",
+  "Record return": "บันทึกกลับเข้าห้อง",
+  "Return sign": "ผู้เซ็นตอนกลับ",
+  "Return time": "เวลากลับ",
+  Save: "บันทึก",
+  "Saving...": "กำลังบันทึก...",
+  "Your session has expired": "หมดเวลาเข้าสู่ระบบ",
+  "Date, class, departure time, and departure sign are required":
+    "กรุณาใส่วันที่ ห้องเรียน เวลาออก และผู้เซ็นตอนออก",
+  "Please enter the return time and return sign": "กรุณาใส่เวลากลับและผู้เซ็นตอนกลับ",
+  "Pick the destination from the list, or type your own": "เลือกสถานที่จากรายการ หรือพิมพ์เอง",
+  "e.g. 15": "เช่น 15",
+  "e.g. a nearby park": "เช่น สวนสาธารณะใกล้ ๆ",
+  "🔄 Retry": "🔄 ลองใหม่",
+  "🔄 Reload page": "🔄 โหลดหน้าใหม่",
+  children: "คน",
+  Departed: "ออก",
+  Returned: "กลับ",
+};
+
+function one(lang: Lang, ja: string, en: string) {
   if (lang === "en") return en;
-  if (lang === "ja") return ja;
-  return `${ja} / ${en}`;
+  if (lang === "th") return TH[en] ?? en;
+  return ja;
+}
+
+function bi(lang: Lang, ja: string, en: string) {
+  if (lang === "both") return `${ja} / ${en}`;
+  return one(lang, ja, en);
 }
 
 function Bil({
@@ -34,8 +83,7 @@ function Bil({
   en: string;
   enClassName: string;
 }) {
-  if (lang === "en") return <>{en}</>;
-  if (lang === "ja") return <>{ja}</>;
+  if (lang !== "both") return <>{one(lang, ja, en)}</>;
   return (
     <>
       {ja}
@@ -67,6 +115,53 @@ function staffClassLabel(className: string, extraEnNames: Record<string, string>
   return `${branchEn} ${en}`;
 }
 
+const MONTHS_TH = [
+  "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+  "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
+];
+const STAFF_GRADE_TH = { 長: "5 ขวบ", 中: "4 ขวบ", 少: "3 ขวบ" } as const;
+
+function branchToThai(branch: string) {
+  if (branch === "プロンポン") return "พร้อมพงษ์";
+  if (branch === "トンロー") return "ทองหล่อ";
+  return branch;
+}
+
+// "プロンポン　年長" -> "พร้อมพงษ์ 5 ขวบ". Extra classes without a Thai name
+// below fall back to their English name (from the ExtraClasses sheet).
+function staffClassLabelTh(className: string, extraEnNames: Record<string, string>) {
+  const bg = classNameToBranchGrade(className);
+  if (bg) return `${branchToThai(bg.branch)} ${STAFF_GRADE_TH[bg.grade]}`;
+  const [branch, suffix] = className.split("　");
+  const KNOWN_TH: Record<string, string> = { 小学生: "ประถม", プレスクール: "เตรียมอนุบาล" };
+  const th = KNOWN_TH[suffix] || extraEnNames[className] || suffix;
+  return `${branchToThai(branch)} ${th}`;
+}
+
+// Thai for destinations, whichever language they were typed in:
+// "フットサルコート" -> "สนามฟุตซอล (フットサルコート)". Display only, like the
+// English one below. English keys are lower case (matched ignoring case).
+const PLACE_TH: Record<string, string> = {
+  プロンポン園: "โรงเรียนสาขาพร้อมพงษ์",
+  フットサルコート: "สนามฟุตซอล",
+  園庭: "สนามของโรงเรียน",
+  英語: "คาบภาษาอังกฤษ",
+  博物館: "พิพิธภัณฑ์",
+  サッカー: "ฟุตบอล",
+  ヴァネッサ幼稚園: "โรงเรียนอนุบาลวาเนสซ่า",
+  しろくまカフェ: "คาเฟ่ชิโรคุมะ",
+  "benchasiri park": "สวนเบญจสิริ",
+  pool: "สระว่ายน้ำ",
+  "post office": "ไปรษณีย์",
+  yamaha: "ยามาฮ่า",
+};
+
+function placeThai(text: string) {
+  const t = text.trim();
+  const th = PLACE_TH[t] ?? PLACE_TH[t.toLowerCase()];
+  return th ? `${th} (${t})` : text;
+}
+
 // English for destinations/notes that Japanese staff type in Japanese, so
 // Thai staff can read them: "フットサルコート" -> "Futsal court (フットサルコート)".
 // Display only -- the Japanese text is still what gets saved and matched
@@ -80,6 +175,7 @@ const PLACE_EN: Record<string, string> = {
   博物館: "Museum",
   サッカー: "Soccer",
   ヴァネッサ幼稚園: "Vanessa Kindergarten",
+  しろくまカフェ: "Shirokuma Cafe",
 };
 
 function placeEnglish(text: string) {
@@ -223,9 +319,10 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
   const { activeClasses, enNames } = useExtraClasses();
   const [staffLang, setStaffLang] = useStaffLang();
   const lang: Lang = staff ? staffLang : "both";
-  const classLabel = (c: string) => (lang === "en" ? staffClassLabel(c, enNames) : c);
+  const classLabel = (c: string) =>
+    lang === "en" ? staffClassLabel(c, enNames) : lang === "th" ? staffClassLabelTh(c, enNames) : c;
   const placeLabel = (text: string) =>
-    lang === "en" ? placeEnglish(text) : lang === "ja" ? placeJapanese(text) : text;
+    lang === "en" ? placeEnglish(text) : lang === "ja" ? placeJapanese(text) : lang === "th" ? placeThai(text) : text;
 
   const now = new Date();
   const yearParamRaw = searchParams.get("year");
@@ -506,7 +603,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
               href={`/staff?branch=${encodeURIComponent(b)}`}
               className="w-full rounded-full bg-green-600 text-white py-4 text-center text-lg font-semibold"
             >
-              {lang === "en" ? branchToEnglish(b) : b}
+              {lang === "en" ? branchToEnglish(b) : lang === "th" ? branchToThai(b) : b}
             </Link>
           ))}
         </div>
@@ -535,7 +632,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold">
-            {lang === "en" ? `${branchToEnglish(branch)} Entry/Exit Log` : `${branch} 入退出記録`}
+            {lang === "en" ? `${branchToEnglish(branch)} Entry/Exit Log` : lang === "th" ? `บันทึกเข้า-ออก ${branchToThai(branch)}` : `${branch} 入退出記録`}
           </h1>
           {!staff && (
             <p className="text-xs text-gray-400">
@@ -543,8 +640,8 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
             </p>
           )}
           <p className="text-sm text-gray-500">
-            {lang === "en" ? (
-              "Pick the destination from the list, or type your own"
+            {lang === "en" || lang === "th" ? (
+              one(lang, "", "Pick the destination from the list, or type your own")
             ) : lang === "ja" ? (
               "行き先はリストから選ぶか、自由入力できます"
             ) : (
@@ -597,8 +694,8 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
         >
           ◀
         </button>
-        <p className={`text-lg font-bold text-center ${lang === "en" ? "w-44 whitespace-nowrap" : "w-32"}`}>
-          {lang === "en" ? `${MONTHS_EN[month - 1]} ${year}` : `${year}年${month}月`}
+        <p className={`text-lg font-bold text-center ${lang === "en" || lang === "th" ? "w-44 whitespace-nowrap" : "w-32"}`}>
+          {lang === "en" ? `${MONTHS_EN[month - 1]} ${year}` : lang === "th" ? `${MONTHS_TH[month - 1]} ${year}` : `${year}年${month}月`}
         </p>
         <button
           onClick={goNextMonth}
@@ -629,8 +726,8 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
             onClick={error === "__SESSION_EXPIRED__" ? () => window.location.reload() : () => load()}
             className="rounded-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-base font-semibold"
           >
-            {lang === "en" ? (
-              error === "__SESSION_EXPIRED__" ? "🔄 Reload page" : "🔄 Retry"
+            {lang === "en" || lang === "th" ? (
+              one(lang, "", error === "__SESSION_EXPIRED__" ? "🔄 Reload page" : "🔄 Retry")
             ) : lang === "ja" ? (
               error === "__SESSION_EXPIRED__" ? "🔄 ページを再読み込み" : "🔄 再読み込み"
             ) : (
@@ -657,7 +754,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
         <div className="flex flex-col gap-2 max-w-2xl w-full mx-auto">
           {entries.map((entry) => {
             const isBack = entry.returnTime !== "";
-            const paren = (name: string) => (lang === "en" ? ` (${name})` : `（${name}）`);
+            const paren = (name: string) => (lang === "en" || lang === "th" ? ` (${name})` : `（${name}）`);
             return (
               <div
                 key={entry.id}
@@ -668,16 +765,16 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                 <div>
                   <p className="font-semibold">
                     {classLabel(entry.className)}　{entry.date}　{entry.headcount}
-                    {lang === "en" ? " children" : "人"}
+                    {lang === "both" || lang === "ja" ? "人" : ` ${one(lang, "人", "children")}`}
                     {entry.description ? `　${placeLabel(entry.description)}` : ""}
                   </p>
                   <p className="text-sm text-gray-600">
-                    {lang === "en" ? "Departed" : "退室"} {entry.departureTime}
+                    {one(lang, "退室", "Departed")} {entry.departureTime}
                     {entry.departureSign ? paren(entry.departureSign) : ""}
                     {"　"}
                     {isBack ? (
                       <>
-                        {lang === "en" ? "Returned" : "入室"} {entry.returnTime}
+                        {one(lang, "入室", "Returned")} {entry.returnTime}
                         {entry.returnSign ? paren(entry.returnSign) : ""}
                       </>
                     ) : (
@@ -827,7 +924,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                     onChange={(e) =>
                       setForm((f) => (f ? { ...f, headcount: e.target.value } : f))
                     }
-                    placeholder={lang === "en" ? "e.g. 15" : "例：15"}
+                    placeholder={one(lang, "例：15", "e.g. 15")}
                     className="border border-gray-300 rounded-lg px-3 py-2"
                   />
                 </label>
@@ -881,7 +978,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                       onChange={(e) =>
                         setForm((f) => (f ? { ...f, description: e.target.value } : f))
                       }
-                      placeholder={lang === "en" ? "e.g. a nearby park" : "例：近所の公園"}
+                      placeholder={one(lang, "例：近所の公園", "e.g. a nearby park")}
                       className="border border-gray-300 rounded-lg px-3 py-2 mt-1"
                     />
                   )}

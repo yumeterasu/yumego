@@ -2,17 +2,18 @@
 
 import { useSyncExternalStore } from "react";
 
-// Language of the staff pages (/staff, /staff/login): English for Thai
+// Language of the staff pages (/staff, /staff/login): English or Thai for Thai
 // staff, Japanese for Japanese staff. Remembered per device in localStorage,
 // like the selected class. Display only -- what gets saved never changes.
-export type StaffLang = "en" | "ja";
+export type StaffLang = "en" | "th" | "ja";
 
 const KEY = "yumego_staff_lang";
 const listeners = new Set<() => void>();
 
 function read(): StaffLang {
   try {
-    return localStorage.getItem(KEY) === "ja" ? "ja" : "en";
+    const v = localStorage.getItem(KEY);
+    return v === "ja" || v === "th" ? v : "en";
   } catch {
     return "en";
   }
@@ -56,8 +57,9 @@ export function StaffLangSwitch({
     </button>
   );
   return (
-    <div className="inline-flex rounded-full bg-gray-100 p-1 shrink-0" role="group" aria-label="Language / 言語">
+    <div className="inline-flex rounded-full bg-gray-100 p-1 shrink-0" role="group" aria-label="Language / ภาษา / 言語">
       {option("en", "EN")}
+      {option("th", "ไทย")}
       {option("ja", "日本語")}
     </div>
   );
