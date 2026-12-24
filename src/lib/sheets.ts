@@ -2097,6 +2097,11 @@ export async function getOutingLogsForBranch(
   );
 }
 
+export async function getOutingLog(id: string): Promise<OutingLog | null> {
+  const rows = await readOutingRows();
+  return rows.find((r) => r.id === id) ?? null;
+}
+
 export async function addOutingLog(entry: OutingLog): Promise<void> {
   const sheets = getSheetsClient();
   await sheets.spreadsheets.values.append({

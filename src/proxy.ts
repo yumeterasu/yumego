@@ -23,7 +23,8 @@ const PUBLIC_PATHS = [
 // What the staff cookie (Thai staff, 入退出記録 only) may reach. Everything
 // else -- the rest of the pages and every other API -- needs the main
 // login. Deleting a log entry and editing the destination list are left
-// out on purpose.
+// out on purpose. PATCH is only for recording a return: /api/outings itself
+// refuses any other change from a staff request.
 const STAFF_PAGE = "/staff";
 const STAFF_API: Record<string, string[]> = {
   "/api/outings": ["GET", "POST", "PATCH"],

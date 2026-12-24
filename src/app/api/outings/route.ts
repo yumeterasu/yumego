@@ -6,7 +6,9 @@ import {
   addOutingLog,
   updateOutingLog,
   deleteOutingLog,
+  getOutingLog,
 } from "@/lib/sheets";
+import { AUTH_COOKIE_NAME, isValidAuthToken } from "@/lib/auth";
 
 // GET /api/outings?class=プロンポン　年長&month=2026-08
 // GET /api/outings?branch=プロンポン&month=2026-08 (merged across the branch's classes)
@@ -114,6 +116,26 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
+    // The staff code (/staff) may only RECORD THE RETURN of an entry that is
+    // not back yet -- never edit a saved record. Everything except the
+    // return time/sign is taken from the saved row, whatever was sent.
+    // (proxy.ts already let this request through, so a request without the
+    // main login here is a staff one.)
+    const isMainLogin = await isValidAuthToken(req.cookies.get(AUTH_COOKIE_NAME)?.value);
+    if (!isMainLogin) {
+      const existing = await getOutingLog(id);
+      if (!existing || existing.returnTime !== "" || fields.returnTime === "") {
+        return NextResponse.json({ error: "Staff may only record a return" }, { status: 403 });
+      }
+      const { id: _ignored, ...saved } = existing;
+      await updateOutingLog(id, {
+        ...saved,
+        returnTime: fields.returnTime,
+        returnSign: fields.returnSign,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
     await updateOutingLog(id, fields);
     return NextResponse.json({ ok: true });
   } catch (err) {

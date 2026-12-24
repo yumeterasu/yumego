@@ -87,6 +87,20 @@ function placeEnglish(text: string) {
   return en ? `${en} (${text.trim()})` : text;
 }
 
+// The other way round, for the 日本語 view: English that Thai staff type ->
+// "プール（pool）". Matched ignoring upper/lower case ("Pool" = "pool").
+const PLACE_JA: Record<string, string> = {
+  "benchasiri park": "ベンチャシリ公園",
+  pool: "プール",
+  "post office": "郵便局",
+  yamaha: "ヤマハ",
+};
+
+function placeJapanese(text: string) {
+  const ja = PLACE_JA[text.trim().toLowerCase()];
+  return ja ? `${ja}（${text.trim()}）` : text;
+}
+
 function pad2(n: number) {
   return String(n).padStart(2, "0");
 }
@@ -210,7 +224,8 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
   const [staffLang, setStaffLang] = useStaffLang();
   const lang: Lang = staff ? staffLang : "both";
   const classLabel = (c: string) => (lang === "en" ? staffClassLabel(c, enNames) : c);
-  const placeLabel = (text: string) => (lang === "en" ? placeEnglish(text) : text);
+  const placeLabel = (text: string) =>
+    lang === "en" ? placeEnglish(text) : lang === "ja" ? placeJapanese(text) : text;
 
   const now = new Date();
   const yearParamRaw = searchParams.get("year");
@@ -681,12 +696,17 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                       <Bil lang={lang} ja="入室を記録" en="Record return" enClassName="block text-[9px] font-normal opacity-80" />
                     </button>
                   )}
-                  <button
-                    onClick={() => openEditForm(entry)}
-                    className="rounded-full bg-gray-100 text-gray-600 px-3 py-1.5 text-xs font-semibold"
-                  >
-                    {bi(lang, "編集", "Edit")}
-                  </button>
+                  {/* Staff can only record a departure and its return --
+                      no editing or deleting saved records (the API
+                      enforces the same, see /api/outings PATCH). */}
+                  {!staff && (
+                    <button
+                      onClick={() => openEditForm(entry)}
+                      className="rounded-full bg-gray-100 text-gray-600 px-3 py-1.5 text-xs font-semibold"
+                    >
+                      {bi(lang, "編集", "Edit")}
+                    </button>
+                  )}
                   {!staff && (
                     <button
                       onClick={() => handleDelete(entry)}
