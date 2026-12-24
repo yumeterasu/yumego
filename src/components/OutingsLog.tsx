@@ -67,6 +67,26 @@ function staffClassLabel(className: string, extraEnNames: Record<string, string>
   return `${branchEn} ${en}`;
 }
 
+// English for destinations/notes that Japanese staff type in Japanese, so
+// Thai staff can read them: "フットサルコート" -> "Futsal court (フットサルコート)".
+// Display only -- the Japanese text is still what gets saved and matched
+// (the summary page and the destination list compare by the saved text).
+// Text not in this list is shown as typed; add new words here as they appear.
+const PLACE_EN: Record<string, string> = {
+  プロンポン園: "Phrom Phong School",
+  フットサルコート: "Futsal court",
+  園庭: "School yard",
+  英語: "English class",
+  博物館: "Museum",
+  サッカー: "Soccer",
+  ヴァネッサ幼稚園: "Vanessa Kindergarten",
+};
+
+function placeEnglish(text: string) {
+  const en = PLACE_EN[text.trim()];
+  return en ? `${en} (${text.trim()})` : text;
+}
+
 function pad2(n: number) {
   return String(n).padStart(2, "0");
 }
@@ -190,6 +210,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
   const [staffLang, setStaffLang] = useStaffLang();
   const lang: Lang = staff ? staffLang : "both";
   const classLabel = (c: string) => (lang === "en" ? staffClassLabel(c, enNames) : c);
+  const placeLabel = (text: string) => (lang === "en" ? placeEnglish(text) : text);
 
   const now = new Date();
   const yearParamRaw = searchParams.get("year");
@@ -633,7 +654,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                   <p className="font-semibold">
                     {classLabel(entry.className)}　{entry.date}　{entry.headcount}
                     {lang === "en" ? " children" : "人"}
-                    {entry.description ? `　${entry.description}` : ""}
+                    {entry.description ? `　${placeLabel(entry.description)}` : ""}
                   </p>
                   <p className="text-sm text-gray-600">
                     {lang === "en" ? "Departed" : "退室"} {entry.departureTime}
@@ -828,7 +849,7 @@ export default function OutingsLog({ staff = false }: { staff?: boolean }) {
                     }
                     options={[
                       { value: "", label: bi(lang, "選択なし", "None") },
-                      ...destinations.map((d) => ({ value: d.name, label: d.name })),
+                      ...destinations.map((d) => ({ value: d.name, label: placeLabel(d.name) })),
                     ]}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white flex items-center justify-between gap-2"
                   />
